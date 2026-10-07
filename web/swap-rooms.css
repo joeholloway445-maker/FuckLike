@@ -8,6 +8,31 @@
 }
 .rooms-side h2, .swap-wrap h2 { margin-bottom: 0.35rem; }
 .rooms-side h3 { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
+
+.shell-card {
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+.shell-card:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 45, 111, 0.22);
+}
+.shell-card:active {
+  transform: translateY(0);
+}
+.room-item {
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+.room-item:hover {
+  border-color: var(--pink);
+  transform: translateX(3px);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 .shell-card, .room-item, .furn-item, .occ-item {
   background: var(--card);
   border: 1px solid var(--line);

@@ -1,3 +1,51 @@
+# FuckLike Production Deployment Guide: FuckLike.Me & FuckLike.Ai
+
+The ecosystem is partitioned into two companion platforms operating side-by-side:
+
+| Domain | Role | Source Path | Key Features |
+|---|---|---|---|
+| **`fucklike.me`** | **Creator Portal & Halo Studio** | `web-creator/` | Persona Builder (Archetypes, Likeness, Voice), Link-in-Bio Generator, Royalties & Payouts |
+| **`fucklike.ai`** | **Consumer / Fan Experience** | `web/` | 4,096 Persona Matrix, Living Video Loops, Chat with Director LLM, 3D Spatial Rooms, Face Swap |
+| **`api.fucklike.ai`** | **Unified Gateway & Compute** | Port 30000 / 7860 / 7861 | Abliterated LLM, Juggernaut-XL v9 SD Engine, Persona Catalog & Swaps |
+
+---
+
+## Side-by-Side Dual Site Publishing
+
+### 1. Nginx Setup on Hostinger KVM4 or Production Server
+
+Copy the pre-configured Nginx site definitions from `nginx/`:
+
+```bash
+# On your Linux VPS / Hostinger KVM4:
+sudo cp nginx/fucklike.me.conf /etc/nginx/sites-available/
+sudo cp nginx/fucklike.ai.conf /etc/nginx/sites-available/
+
+sudo ln -s /etc/nginx/sites-available/fucklike.me.conf /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/fucklike.ai.conf /etc/nginx/sites-enabled/
+
+# Test syntax and reload
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### 2. HTTPS / SSL with Let's Encrypt
+
+```bash
+sudo certbot --nginx -d fucklike.me -d www.fucklike.me -d fucklike.ai -d www.fucklike.ai
+```
+
+### 3. Local Development (Side-by-Side)
+
+Both apps run concurrently on your local machine:
+- **FuckLike.Me**: `http://127.0.0.1:8081` (or `http://127.0.0.1:7861/fucklike-creator/`)
+- **FuckLike.Ai**: `http://127.0.0.1:8080` (or `http://127.0.0.1:7861/fucklike/`)
+- **SD Image Generator**: `http://127.0.0.1:7860`
+- **4,096 Matrix & Catalog API**: `http://127.0.0.1:7861`
+- **Abliterated Director LLM**: `http://127.0.0.1:30000`
+
+---
+
 # FuckLike — Production Deployment Guide
 
 Two parallel paths exist. Pick one, or run both and let load decide:

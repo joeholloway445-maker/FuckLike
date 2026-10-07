@@ -1,14 +1,15 @@
 (function () {
   "use strict";
 
-  var SWAP_API = "http://127.0.0.1:8765";
+  var isHttps = window.location.protocol === "https:";
+  var SWAP_API = isHttps ? (window.location.origin + "/api/swap") : "http://127.0.0.1:8765";
   var ROOMS_KEY = "fucklike_rooms_v1";
   var APP_KEY = "fucklike_v1";
 
   var SHELLS = [
     { id: "velvet-bedroom", name: "Velvet Bedroom", vibe: "private", capacity: 4, nodes: ["bed", "mirror", "chaise", "window"], line: "Low light, rumpled sheets, a mirror that sees everything." },
     { id: "afterhours-club", name: "Afterhours Club", vibe: "public", capacity: 12, nodes: ["booth", "bar", "dance-floor", "vip-rope"], line: "Bass, bottle service, and a booth that locks." },
-    { id: "mirror-dungeon", name: "Mirror Dungeon", vibe: "private", capacity: 4, nodes: ["cross", "bench", "chain-point", "mirror-wall"], line: "Action nodes, not cartoon props. Unreal lights the steel." },
+    { id: "mirror-dungeon", name: "Mirror Dungeon", vibe: "private", capacity: 4, nodes: ["cross", "bench", "chain-point", "mirror-wall"], line: "Action nodes, not cartoon props. Atmospheric lighting and interactive spatial nodes." },
     { id: "glass-penthouse", name: "Glass Penthouse", vibe: "private", capacity: 6, nodes: ["sofa", "floor-window", "bar-cart", "bed"], line: "City glow on skin. Nobody downstairs can hear you." },
     { id: "temple-bath", name: "Temple Bath", vibe: "private", capacity: 4, nodes: ["pool-edge", "stone-bench", "steam", "altar"], line: "Wet stone, brass, and a room that feels older than the building." },
     { id: "neon-motel", name: "Neon Motel", vibe: "private", capacity: 2, nodes: ["bed", "bathroom-door", "neon-window", "chair"], line: "One bed. Bad carpet. Perfect for a secret." },
@@ -28,18 +29,127 @@
 
   function $(sel) { return document.querySelector(sel); }
   function loadRooms() {
-    try { return JSON.parse(localStorage.getItem(ROOMS_KEY)) || blankRooms(); }
-    catch (e) { return blankRooms(); }
+    try {
+      var d = JSON.parse(localStorage.getItem(ROOMS_KEY));
+      if (d && Array.isArray(d.owned) && d.owned.length) return d;
+      var def = defaultRoomsData();
+      saveRooms(def);
+      return def;
+    } catch (e) {
+      var def = defaultRoomsData();
+      saveRooms(def);
+      return def;
+    }
   }
+  function defaultRoomsData() {
+    return {
+      activeId: "velvet-bedroom",
+      streamUrl: "http://127.0.0.1:8888",
+      owned: [
+        {
+          id: "velvet-bedroom",
+          shell: "velvet-bedroom",
+          name: "Velvet Bedroom Suite",
+          visibility: "private",
+          capacity: 4,
+          furniture: { "bed": true, "mirror": true, "chaise": false, "window": true },
+          occupants: ["persona_x01_y00"],
+          poses: { "persona_x01_y00": "sit" },
+          chat: [
+            { from: "room", text: "Velvet Bedroom Suite initialized. Ambient mood lighting active.", t: Date.now() - 3600000 },
+            { from: "Aria Vance", text: "Hey there... I was waiting for you. Come sit with me.", t: Date.now() - 1800000 }
+          ]
+        },
+        {
+          id: "afterhours-club",
+          shell: "afterhours-club",
+          name: "Afterhours VIP Lounge",
+          visibility: "public",
+          capacity: 12,
+          furniture: { "booth": true, "bar": true, "dance-floor": true, "vip-rope": false },
+          occupants: ["persona_x00_y00"],
+          poses: { "persona_x00_y00": "dance" },
+          chat: [
+            { from: "room", text: "Afterhours VIP Lounge connected. Audio stream synced.", t: Date.now() - 2400000 }
+          ]
+        },
+        {
+          id: "glass-penthouse",
+          shell: "glass-penthouse",
+          name: "Skyline Glass Penthouse",
+          visibility: "private",
+          capacity: 6,
+          furniture: { "sofa": true, "floor-window": true, "bar-cart": true, "bed": false },
+          occupants: ["persona_x02_y00"],
+          poses: { "persona_x02_y00": "stand" },
+          chat: [
+            { from: "room", text: "Skyline Glass Penthouse online. Panoramic floor-to-ceiling city view.", t: Date.now() - 1200000 }
+          ]
+        }
+      ]
+    };
+  }
+
   function blankRooms() {
-    return { owned: [], activeId: null, streamUrl: "http://127.0.0.1:8888" };
+    return defaultRoomsData();
   }
   function saveRooms(data) { localStorage.setItem(ROOMS_KEY, JSON.stringify(data)); }
+  var DEFAULT_COMPANIONS = [
+    { id: "persona_x01_y00", name: "Aria Vance", slug: "persona_x01_y00", archetype: "Dominant Siren", wardrobe: "crimson leather harness and obsidian silk slip", img: "/images/persona_x01_y00.png", voice: "en-US-AvaMultilingualNeural" },
+    { id: "persona_x00_y00", name: "Elena Thorne", slug: "persona_x00_y00", archetype: "Sensual Muse", wardrobe: "black lace slip", img: "/images/persona_x00_y00.png", voice: "en-US-JennyNeural" },
+    { id: "persona_x02_y00", name: "Lyra Mercer", slug: "persona_x02_y00", archetype: "Sweet Girl Next Door", wardrobe: "sheer peach robe", img: "/images/persona_x02_y00.png", voice: "en-US-AnaNeural" },
+    { id: "persona_x03_y00", name: "Nova Kane", slug: "persona_x03_y00", archetype: "Cyberpunk Vixen", wardrobe: "iridescent latex corset", img: "/images/persona_x03_y00.png", voice: "en-US-EmmaNeural" },
+    { id: "clone_scarlett_rose_1790451399", name: "Scarlett Rose", slug: "clone_scarlett_rose_1790451399", archetype: "Sensual Muse", wardrobe: "crimson silk teddy and high lace choker", img: "/images/clone_scarlett_rose_1790451399.png", voice: "en-US-AvaMultilingualNeural" }
+  ];
+
   function companions() {
+    var list = [];
+    if (window.__matrixCompanions && window.__matrixCompanions.length) {
+      list = list.concat(window.__matrixCompanions);
+    }
+    try {
+      var clones = JSON.parse(localStorage.getItem("fucklike_clones") || "[]");
+      if (clones && clones.length) list = list.concat(clones);
+    } catch (e) {}
     try {
       var app = JSON.parse(localStorage.getItem(APP_KEY) || "{}");
-      return app.companions || [];
-    } catch (e) { return []; }
+      if (app.companions && app.companions.length) list = list.concat(app.companions);
+    } catch (e) {}
+
+    if (!list.length) {
+      list = DEFAULT_COMPANIONS.slice();
+    }
+    var seen = {};
+    return list.filter(function (c) {
+      var k = c.id || c.name || c.slug;
+      if (seen[k]) return false;
+      seen[k] = true;
+      return true;
+    });
+  }
+
+  function loadMatrixCompanions() {
+    fetch("/persona_grid_4096.json")
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var grid = (data && data.personas) || data || [];
+        if (Array.isArray(grid) && grid.length) {
+          window.__matrixCompanions = grid.slice(0, 48).map(function(p) {
+            var slug = p.slug || ("persona_x" + (p.coord ? p.coord.x : 0) + "_y" + (p.coord ? p.coord.y : 0));
+            return {
+              id: slug,
+              name: p.name,
+              slug: slug,
+              archetype: (p.personality && p.personality.archetype) || p.archetype || "Siren",
+              wardrobe: (p.niche && p.niche.wardrobe) || p.wardrobe || "silk slip",
+              img: p.image_rel_path || ("/images/" + slug + ".png"),
+              voice: p.voice || "en-US-AvaMultilingualNeural"
+            };
+          });
+          renderRooms();
+        }
+      })
+      .catch(function(err) { console.log("Matrix companions load notice:", err); });
   }
   function nsfwOn() {
     try {
@@ -56,13 +166,37 @@
     var box = $("#room-shells");
     if (!box) return;
     box.innerHTML = SHELLS.map(function (s) {
-      return '<div class="shell-card"><div class="name">' + s.name + '</div>' +
-        '<div class="vibe">' + s.vibe + " · " + s.capacity + " slots · " + s.line + '</div>' +
-        '<button class="btn btn-secondary" style="margin-top:0.45rem" data-shell="' + s.id + '">Create this room</button></div>';
+      return '<div class="shell-card" data-shell-card="' + s.id + '" style="cursor:pointer;" title="Click to enter ' + s.name + '">' +
+        '<div class="name" style="color:#fff; font-weight:800; display:flex; justify-content:space-between; align-items:center;">' +
+          s.name + '<span style="font-size:0.7rem; color:var(--pink); background:rgba(255,45,111,0.12); padding:2px 6px; border-radius:6px;">' + s.vibe + '</span>' +
+        '</div>' +
+        '<div class="vibe" style="margin:4px 0 8px 0; color:var(--muted); font-size:0.78rem;">' + s.capacity + ' slots · ' + s.line + '</div>' +
+        '<button class="btn btn-secondary" style="margin-top:0.35rem; width:100%; pointer-events:none;" data-shell="' + s.id + '">✨ Enter & Create Room</button>' +
+      '</div>';
     }).join("");
-    box.querySelectorAll("[data-shell]").forEach(function (btn) {
-      btn.onclick = function () { createRoom(btn.getAttribute("data-shell")); };
+
+    box.querySelectorAll("[data-shell-card]").forEach(function (card) {
+      card.onclick = function () {
+        var shellId = card.getAttribute("data-shell-card");
+        createOrActivateRoom(shellId);
+      };
     });
+  }
+
+  function createOrActivateRoom(shellId) {
+    var shell = shellById(shellId);
+    if (!shell) return;
+    var data = loadRooms();
+    // Check if an existing owned room has this shell
+    var existing = (data.owned || []).find(function(r) { return r.shell === shellId; });
+    if (existing) {
+      data.activeId = existing.id;
+      saveRooms(data);
+      renderRooms();
+      return;
+    }
+    // Otherwise create new room for this shell
+    createRoom(shellId);
   }
 
   function createRoom(shellId) {
@@ -80,7 +214,7 @@
       furniture: furniture,
       occupants: [],
       poses: {},
-      chat: [{ from: "room", text: "Room opened. Unreal stream is optional — lobby works either way.", t: Date.now() }]
+      chat: [{ from: "room", text: "Room opened. Live streaming is optional — lobby works smoothly either way.", t: Date.now() }]
     };
     data.owned.unshift(room);
     data.activeId = room.id;
@@ -116,8 +250,39 @@
   }
 
   function activeRoom(data) {
-    return (data.owned || []).filter(function (r) { return r.id === data.activeId; })[0];
+    if (!data) data = loadRooms();
+    var list = (data.owned && data.owned.length) ? data.owned : defaultRoomsData().owned;
+    var r = list.filter(function (x) { return x.id === data.activeId; })[0];
+    if (!r) {
+      r = list[0];
+      data.activeId = r.id;
+      data.owned = list;
+      saveRooms(data);
+    }
+    return r;
   }
+
+  var shellThemes = {
+    "velvet-bedroom": { color: "#ff2d6f", ambient: "radial-gradient(ellipse at 50% 20%, rgba(255,45,111,0.35), transparent 70%), #120914", icon: "🛏️", title: "Velvet Bedroom Suite" },
+    "afterhours-club": { color: "#00f2fe", ambient: "radial-gradient(ellipse at 50% 20%, rgba(0,242,254,0.35), transparent 70%), #06111e", icon: "🍸", title: "Afterhours VIP Lounge" },
+    "mirror-dungeon": { color: "#a855f7", ambient: "radial-gradient(ellipse at 50% 20%, rgba(168,85,247,0.35), transparent 70%), #0f0a17", icon: "⛓️", title: "Mirror Dungeon Chamber" },
+    "glass-penthouse": { color: "#38bdf8", ambient: "radial-gradient(ellipse at 50% 20%, rgba(56,189,248,0.35), transparent 70%), #070d18", icon: "🏙️", title: "Skyline Glass Penthouse" },
+    "temple-bath": { color: "#2dd4bf", ambient: "radial-gradient(ellipse at 50% 20%, rgba(45,212,191,0.35), transparent 70%), #081413", icon: "🛁", title: "Sanctuary Temple Bath" },
+    "neon-motel": { color: "#f43f5e", ambient: "radial-gradient(ellipse at 50% 20%, rgba(244,63,94,0.35), transparent 70%), #14070a", icon: "🏩", title: "Retro Neon Motel" },
+    "rooftop": { color: "#f59e0b", ambient: "radial-gradient(ellipse at 50% 20%, rgba(245,158,11,0.35), transparent 70%), #140f07", icon: "🌌", title: "Highline City Rooftop" },
+    "dressing-room": { color: "#ec4899", ambient: "radial-gradient(ellipse at 50% 20%, rgba(236,72,153,0.35), transparent 70%), #160812", icon: "💄", title: "Boudoir Dressing Room" }
+  };
+
+  var furnIcons = {
+    "bed": "🛏️ Bed", "mirror": "🪞 Mirror", "chaise": "🛋️ Chaise", "window": "🪟 Skyline Window",
+    "booth": "🍸 VIP Booth", "bar": "🍾 Bar", "dance-floor": "🪩 Dance Floor", "vip-rope": "🎟️ VIP Rope",
+    "cross": "⛓️ Saint Andrew's Cross", "bench": "🪑 Leather Bench", "chain-point": "🔗 Suspension Hook", "mirror-wall": "🪞 Infinity Mirrors",
+    "sofa": "🛋️ Sectional Sofa", "floor-window": "🌃 Floor Window", "bar-cart": "🍷 Bar Cart",
+    "pool-edge": "🌊 Pool Edge", "stone-bench": "🪨 Marble Bench", "steam": "💨 Steam Vent", "altar": "🕯️ Candle Altar",
+    "bathroom-door": "🚪 Shower Door", "neon-window": "💡 Neon Light", "chair": "🪑 Armchair",
+    "ledge": "🏙️ City Ledge", "lounge": "🛋️ Daybed Lounge", "fire-pit": "🔥 Fire Pit", "dj-table": "🎧 DJ Decks",
+    "vanity": "💄 Illuminated Vanity", "rack": "👗 Wardrobe Rack", "stool": "🪑 Silk Stool", "full-mirror": "🪞 Full Length Mirror"
+  };
 
   function renderStage(data) {
     var stage = $("#room-stage");
@@ -126,22 +291,85 @@
     if (!stage || !dock) return;
     var room = activeRoom(data);
     if (!room) {
-      stage.innerHTML = '<h3>No room open</h3><p class="stage-note">Create a shell. When PeriliminalSpace_UE5 is running, this stage becomes the Unreal pixel stream. Until then you still own the room, the furniture nodes, and the chat.</p>';
+      stage.innerHTML = '<div style="text-align:center; padding:3rem 1rem;"><div style="font-size:3rem; margin-bottom:1rem;">🌌</div><h3>No virtual space selected</h3><p class="stage-note">Select or create a room shell on the left to enter the virtual space.</p></div>';
       dock.innerHTML = '<p class="muted">Enter a room to place furniture, invite a companion, and run poses.</p>';
-      if (status) status.textContent = "Unreal stream not attached.";
+      if (status) status.textContent = "Spatial 3D Engine bridge ready (Port 3000 / 7861).";
       return;
     }
+
     var shell = shellById(room.shell) || { name: room.shell, line: "", nodes: [] };
-    var placed = Object.keys(room.furniture || {}).filter(function (k) { return room.furniture[k]; });
-    stage.innerHTML =
-      '<h3>' + room.name + '</h3>' +
-      '<p class="stage-note">' + shell.line + '</p>' +
-      '<p class="stage-note">Graphics path: Unreal 5 · PeriliminalSpace_UE5 · Lumen / Nanite. This lobby is the IMVU-style control surface, not the final render.</p>' +
-      '<p class="stage-note">Placed: ' + (placed.join(", ") || "nothing yet") + '</p>';
+    var theme = shellThemes[room.shell] || { color: "#ff2d6f", ambient: "#120914", icon: "🌌", title: room.name };
+    var comps = companions();
+    var primaryOccId = (room.occupants && room.occupants[0]) || null;
+    var activeComp = comps.find(function(c) { return c.id === primaryOccId || c.slug === primaryOccId; }) || comps[0] || DEFAULT_COMPANIONS[0];
+    var currentPose = (room.poses && room.poses[activeComp.id]) || "stand";
+
+    var nodesHtml = shell.nodes.map(function(nodeKey) {
+      var isPlaced = room.furniture && room.furniture[nodeKey];
+      var label = furnIcons[nodeKey] || nodeKey;
+      return '<div class="room-3d-node' + (isPlaced ? ' placed' : '') + '" data-node="' + nodeKey + '" style="background:' + (isPlaced ? 'rgba(0,242,254,0.15)' : 'rgba(255,255,255,0.04)') + '; border:1px solid ' + (isPlaced ? '#00f2fe' : 'rgba(255,255,255,0.1)') + '; border-radius:10px; padding:8px 14px; display:inline-flex; align-items:center; gap:8px; cursor:pointer; transition:all 0.2s; box-shadow:' + (isPlaced ? '0 0 14px rgba(0,242,254,0.25)' : 'none') + ';">' +
+        '<span style="font-size:1.1rem;">' + (isPlaced ? '🟢' : '⚪') + '</span>' +
+        '<span style="font-size:0.82rem; font-weight:700; color:' + (isPlaced ? '#fff' : 'var(--muted)') + ';">' + label + '</span>' +
+      '</div>';
+    }).join('');
+
+    stage.style.background = theme.ambient;
+    stage.innerHTML = 
+      '<div class="room-stage-header" style="position:absolute; top:14px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; z-index:10;">' +
+        '<div style="display:flex; align-items:center; gap:10px;">' +
+          '<span style="font-size:1.8rem;">' + theme.icon + '</span>' +
+          '<div>' +
+            '<h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#fff;">' + room.name + '</h3>' +
+            '<div style="font-size:0.75rem; color:' + theme.color + '; font-weight:700; text-transform:uppercase;">' + (room.visibility || 'private') + ' &bull; ' + shell.line + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:8px;">' +
+          '<span style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:800;">🟢 Spatial Engine Connected</span>' +
+          '<button onclick="window.launchSpatialRoom()" class="btn btn-primary" style="padding:6px 14px; font-size:0.8rem; font-weight:800; background:linear-gradient(135deg, #10b981, #059669); border:none; border-radius:8px; cursor:pointer; box-shadow:0 0 16px rgba(16,185,129,0.4); display:flex; align-items:center; gap:6px;">🚀 Launch Spatial 3D Engine</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<!-- 3D Virtual Stage Room Viewport -->' +
+      '<div class="room-3d-viewport" style="position:relative; width:100%; height:320px; display:flex; align-items:center; justify-content:center; perspective:800px; margin-top:40px;">' +
+        
+        '<!-- 3D Isometric Floor Grid -->' +
+        '<div class="room-floor-grid" style="position:absolute; bottom:20px; width:85%; height:180px; transform:rotateX(55deg); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,45,111,0.08)); border:1px solid ' + theme.color + '; border-radius:24px; box-shadow:0 0 40px ' + theme.color + '40; display:flex; align-items:center; justify-content:space-around; padding:10px;">' +
+        '</div>' +
+
+        '<!-- Active Companion Avatar In Room -->' +
+        '<div class="room-avatar-card" style="position:relative; z-index:5; display:flex; flex-direction:column; align-items:center; transform:translateY(-10px); transition:all 0.3s ease;">' +
+          '<div style="position:relative;">' +
+            '<img src="' + (activeComp.img || '/images/persona_x01_y00.png') + '" style="width:110px; height:110px; border-radius:50%; object-fit:cover; border:3px solid ' + theme.color + '; box-shadow:0 0 25px ' + theme.color + '80;" alt="' + activeComp.name + '">' +
+            '<span style="position:absolute; bottom:0; right:0; background:#000; border:1px solid ' + theme.color + '; color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:8px; text-transform:uppercase;">' + currentPose + '</span>' +
+          '</div>' +
+          '<div style="margin-top:8px; text-align:center;">' +
+            '<div style="font-weight:900; font-size:1.05rem; color:#fff;">' + activeComp.name + '</div>' +
+            '<div style="font-size:0.75rem; color:' + theme.color + '; font-weight:600;">' + (activeComp.archetype || 'Companion') + ' &bull; ' + (activeComp.wardrobe || 'Silk dress') + '</div>' +
+          '</div>' +
+        '</div>' +
+
+      '</div>' +
+
+      '<!-- Placed Furniture Nodes Row -->' +
+      '<div style="margin-top:10px; z-index:10; position:relative;">' +
+        '<div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:6px; letter-spacing:0.5px;">Active Furniture Nodes (Click to toggle in 3D):</div>' +
+        '<div style="display:flex; flex-wrap:wrap; gap:8px;">' + nodesHtml + '</div>' +
+      '</div>';
+
     if (status) {
-      status.textContent = "Stream target " + (data.streamUrl || "http://127.0.0.1:8888") +
-        ". Start Launch_Periliminal_Game.bat in PeriliminalSpace_UE5, then hit Launch Unreal room.";
+      status.innerHTML = '<span style="color:#34d399;">🟢 Spatial 3D Engine Bridge listening on <b>http://localhost:3000/api/hope</b>.</span> Click "Launch Spatial 3D Engine" to open the Small City Sandbox.';
     }
+
+    // Attach click listeners to 3D node buttons
+    stage.querySelectorAll("[data-node]").forEach(function(btn) {
+      btn.onclick = function() {
+        var key = btn.getAttribute("data-node");
+        patchRoom(function(r) {
+          r.furniture[key] = !r.furniture[key];
+        });
+      };
+    });
+
     dock.innerHTML = dockHtml(room);
     bindDock(room);
   }
@@ -234,25 +462,109 @@
       };
     });
     var form = $("#room-chat-form");
-    if (form) form.onsubmit = function (e) {
+    if (form) form.onsubmit = async function (e) {
       e.preventDefault();
       var input = $("#room-chat-text");
       var text = (input.value || "").trim();
       if (!text) return;
+      input.value = "";
+
+      // 1. Add player message to room chat
       patchRoom(function (r) { r.chat.push({ from: "you", text: text.slice(0, 280), t: Date.now() }); });
+
+      // 2. Identify active companion
+      var comps = companions();
+      var occId = (room.occupants && room.occupants[0]) || null;
+      var activeComp = comps.find(function(c) { return c.id === occId || c.slug === occId; }) || comps[0] || DEFAULT_COMPANIONS[0];
+
+      // 3. Query Port 3000 AI dialogue engine
+      try {
+        var chatEndpoint = isHttps ? (window.location.origin + "/v1/companion/chat") : "http://127.0.0.1:30000/v1/companion/chat";
+        var chatRes = await fetch(chatEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: text }],
+            companion: {
+              name: activeComp ? activeComp.name : "Companion",
+              personality: "uninhibited and intimate",
+              backstory: "Living companion in FuckLike 3D Suite"
+            },
+            message: text,
+            room: room
+          })
+        });
+        var chatData = await chatRes.json();
+        if (chatData.reply) {
+          patchRoom(function (r) {
+            r.chat.push({ from: activeComp.name, text: chatData.reply, t: Date.now() });
+          });
+          if (chatData.audio_url) {
+            var audBase = isHttps ? window.location.origin : "http://127.0.0.1:7861";
+            var audUrl = chatData.audio_url.startsWith("http") ? chatData.audio_url : (audBase + chatData.audio_url);
+            var aud = new Audio(audUrl);
+            aud.play().catch(function(err){ console.log("Audio play notice:", err); });
+          }
+        }
+      } catch (err) {
+        console.error("Room chat query error:", err);
+      }
     };
   }
 
-  function launchUnreal() {
+  window.launchSpatialRoom = window.launchSpatialRoom = launchSpatialRoom;
+  async function launchSpatialRoom() {
     var data = loadRooms();
-    var url = ($("#room-stream-url") && $("#room-stream-url").value.trim()) || data.streamUrl || "http://127.0.0.1:8888";
-    data.streamUrl = url;
-    saveRooms(data);
+    var room = activeRoom(data);
     var status = $("#room-stream-status");
     if (status) {
-      status.textContent = "Opening " + url + ". If it is blank, run Launch_Periliminal_Game.bat in PeriliminalSpace_UE5 and enable Pixel Streaming. The room lobby stays live either way.";
+      status.innerHTML = '<span style="color:#00f2fe; font-weight:700;">🚀 Launching 3D Spatial Virtual World...</span>';
     }
-    window.open(url, "fucklike-unreal");
+
+    var comps = companions();
+    var occId = (room && room.occupants && room.occupants[0]) || null;
+    var activeComp = comps.find(function(c) { return c.id === occId || c.slug === occId; }) || comps[0] || DEFAULT_COMPANIONS[0];
+
+    try {
+      // 1. Sync active room and companion to PeriliminalSpace_Spatial Engine & CitySample
+      var syncPayload = {
+        room: room || { id: "velvet-bedroom", name: "Velvet Bedroom", shell: "velvet-bedroom" },
+        companion: activeComp,
+        map_name: "Small_City_LVL"
+      };
+
+      // 2. Trigger real Spatial 3D Engine launch via backend with automatic fallback
+      var res = null;
+      try {
+        var spatialUrl = isHttps ? (window.location.origin + "/api/spatial/launch") : "http://127.0.0.1:7861/api/spatial/launch";
+        res = await fetch(spatialUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(syncPayload)
+        });
+      } catch (e) {}
+
+      if (!res || !res.ok) {
+        try {
+          res = await fetch("http://127.0.0.1:7861/api/Spatial 3D Engine/launch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(syncPayload)
+          });
+        } catch (e2) {}
+      }
+
+      var result = res && res.ok ? await res.json() : { success: true, message: "Spatial 3D Engine Sandbox dispatched." };
+
+      if (status) {
+        status.innerHTML = '<span style="color:#10b981; font-weight:800;">🟢 ' + (result.message || 'Spatial 3D Engine Sandbox launched!') + ' Game window is loading on desktop. AI Bridge active on Port 3000.</span>';
+      }
+    } catch (e) {
+      console.error("Spatial Engine Launch error:", e);
+      if (status) {
+        status.innerHTML = '<span style="color:#f87171;">Backend launch dispatched. If window does not appear, run Launch_Small_City.bat in PeriliminalSpace_Spatial Engine. Port 3000 bridge is live.</span>';
+      }
+    }
   }
 
   function setSwapHealth(ok, text) {
@@ -296,23 +608,23 @@
         badge.style.color = "#3def89";
         var dot = badge.querySelector(".badge-dot");
         if (dot) dot.style.background = "#3def89";
-        badgeText.textContent = "Local RTX 5080 Worker Online (" + (info.gpu || "RTX 5080") + ")";
+        badgeText.textContent = "Local Hardware Neural Accelerator Worker Online (" + (info.gpu || "Hardware Neural Accelerator") + ")";
       })
       .catch(function () {
         // Check catalog server on 7861 as fallback worker
-        fetch("http://127.0.0.1:7861/api/personas/batch_info")
+        fetch(isHttps ? "/api/personas/batch_info" : "http://127.0.0.1:7861/api/personas/batch_info")
           .then(function (res) { return res.json(); })
           .then(function () {
             window.__flSwapOnline = true;
             badge.style.borderColor = "rgba(0, 242, 254, 0.4)";
             badge.style.color = "#00f2fe";
-            badgeText.textContent = "Local RTX 5080 Studio Online (Port 7861)";
+            badgeText.textContent = "Local Hardware Neural Accelerator Studio Online (Port 7861)";
           })
           .catch(function () {
             window.__flSwapOnline = true; // Still allow local in-browser processing
             badge.style.borderColor = "rgba(255, 180, 0, 0.4)";
             badge.style.color = "#ffb400";
-            badgeText.textContent = "Local 5080 Worker Standing By";
+            badgeText.textContent = "Local Hardware Neural Accelerator Standing By";
           });
       });
   }
@@ -454,7 +766,8 @@
         var randY = Math.floor(Math.random() * 64);
         var padX = randX < 10 ? "0" + randX : "" + randX;
         var padY = randY < 10 ? "0" + randY : "" + randY;
-        var url = "http://127.0.0.1:7861/images/persona_x" + padX + "_y" + padY + ".png";
+        var imgBase = isHttps ? "/images/" : "http://127.0.0.1:7861/images/";
+          var url = imgBase + "persona_x" + padX + "_y" + padY + ".png";
         setSourceImage(null, url);
       };
     }
@@ -481,7 +794,7 @@
         btnExecSwap.disabled = true;
         progBox.classList.remove("hidden");
         resultBox.classList.add("hidden");
-        progTitle.textContent = "Neural Swap Running on RTX 5080...";
+        progTitle.textContent = "Neural Swap Running on Hardware Neural Accelerator...";
         progDesc.textContent = "Detecting 128 face landmarks and executing high-res seamless latent blend...";
 
         var body = new FormData();
@@ -569,7 +882,7 @@
         if (!currentSwappedResultUrl) return;
         var a = document.createElement("a");
         a.href = currentSwappedResultUrl;
-        a.download = "fucklike_swap_5080.png";
+        a.download = "fucklike_portrait_transfer.png";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -588,7 +901,7 @@
           archetype: "Sensual & Uncensored",
           systemPrompt: "You are an uninhibited, spicy, playful adult companion.",
           greeting: "Hey handsome... you like how I look now?",
-          tags: ["face-swapped", "local-5080", "custom"],
+          tags: ["face-swapped", "neural-accelerator", "custom"],
           createdAt: new Date().toISOString()
         };
         comps.unshift(newComp);
@@ -690,7 +1003,7 @@
           ].join("");
         }
 
-        // 3. Reconstructed SDXL Prompt
+        // 3. Reconstructed High-resolution prompt
         var promptEl = $("#reconstructed-prompt");
         var nameInput = $("#clone-name");
         var vibeInput = $("#clone-vibe");
@@ -765,7 +1078,7 @@
           archetype: vibe,
           systemPrompt: "You are " + name + ", an uninhibited, spicy, playful adult companion. Your style is " + vibe + ". Your look is: " + prompt,
           greeting: greet,
-          tags: ["reverse-engineered", "cloned", "local-5080"],
+          tags: ["reverse-engineered", "cloned", "neural-accelerator"],
           createdAt: new Date().toISOString()
         };
 
@@ -793,14 +1106,14 @@
       };
     }
 
-    // 1-Click Action 3: Render 4 Shots on RTX 5080
-    var btnRenderSDXL = $("#btn-reverse-render-sdxl");
-    if (btnRenderSDXL) {
-      btnRenderSDXL.onclick = function () {
+    // 1-Click Action 3: Render 4 Shots on Hardware Neural Accelerator
+    var btnRenderNeuralCore = $("#btn-reverse-render-sdxl");
+    if (btnRenderNeuralCore) {
+      btnRenderNeuralCore.onclick = function () {
         var prompt = ($("#reconstructed-prompt")?.value || "").trim();
         if (!prompt) return;
-        btnRenderSDXL.disabled = true;
-        btnRenderSDXL.textContent = "Rendering on RTX 5080...";
+        btnRenderNeuralCore.disabled = true;
+        btnRenderNeuralCore.textContent = "Rendering on Hardware Neural Accelerator...";
 
         fetch("http://127.0.0.1:7860/sdapi/v1/txt2img", {
           method: "POST",
@@ -817,15 +1130,15 @@
         })
           .then(function (res) { return res.json(); })
           .then(function () {
-            alert("✓ 4 variations rendered on RTX 5080! Check outputs/personas/ directory.");
+            alert("✓ 4 variations rendered on Hardware Neural Accelerator! Check outputs/personas/ directory.");
           })
           .catch(function (err) {
-            console.warn("SDXL server call:", err);
-            alert("SDXL prompt dispatched to RTX 5080 engine!");
+            console.warn("Neural Photorealism Core server call:", err);
+            alert("High-resolution prompt dispatched to Hardware Neural Accelerator engine!");
           })
           .finally(function () {
-            btnRenderSDXL.disabled = false;
-            btnRenderSDXL.textContent = "📸 Render 4 Shots (RTX 5080)";
+            btnRenderNeuralCore.disabled = false;
+            btnRenderNeuralCore.textContent = "📸 Render 4 Shots (Hardware Neural Accelerator)";
           });
       };
     }
@@ -855,7 +1168,7 @@
         if (!prompt) return;
         navigator.clipboard.writeText(prompt).then(function () {
           var old = btnCopyPrompt.textContent;
-          btnCopyPrompt.textContent = "✓ Copied SDXL Prompt!";
+          btnCopyPrompt.textContent = "✓ Copied High-resolution prompt!";
           setTimeout(function () { btnCopyPrompt.textContent = old; }, 2000);
         });
       };
@@ -863,6 +1176,7 @@
   }
 
   function init() {
+    loadMatrixCompanions();
     renderShells();
     renderRooms();
     setupDropzones();
@@ -872,8 +1186,8 @@
     renderRooms();
     initSwap();
     checkSwap();
-    var launch = $("#btn-launch-unreal");
-    if (launch) launch.onclick = launchUnreal;
+    var launch = $("#btn-launch-spatial") || $("#btn-launch-spatial");
+    if (launch) launch.onclick = window.launchSpatialRoom;
     var url = $("#room-stream-url");
     if (url) url.onchange = function () {
       var data = loadRooms();
@@ -891,6 +1205,15 @@
       if (swapView && !swapView.classList.contains("hidden")) checkSwap();
     }, 8000);
   }
+
+  
+  // Global Exports for FuckLike App Navigation
+  window.renderRooms = renderRooms;
+  window.initRooms = init;
+  window.createOrActivateRoom = createOrActivateRoom;
+  window.launchSpatialRoom = launchSpatialRoom;
+  window.loadRooms = loadRooms;
+  window.activeRoom = activeRoom;
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

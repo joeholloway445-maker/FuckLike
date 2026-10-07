@@ -2,153 +2,590 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FuckLike Creators — Turn Yourself Into an AI Companion</title>
-  <meta name="description" content="Sign up as a creator, submit your persona, and earn when people chat with your AI companion." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FuckLike Creators • Persona & Link-in-Bio Creator Studio</title>
+  <meta name="description" content="Turn yourself into an AI companion with Persona Studio. Build your link-in-bio kit, submit your likeness, and earn when fans chat with your AI twin on FuckLike.Ai." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
-    <nav class="nav">
-      <a class="logo" href="#" data-view="home">Fuck<span>Like</span> <span style="color:var(--muted);font-weight:600;font-size:0.85rem;">Creators</span></a>
-      <div class="nav-links">
-        <span id="nav-user" class="nav-user hidden"></span>
-        <button id="nav-dashboard-btn" class="btn btn-ghost hidden" data-view="dashboard">Dashboard</button>
-        <button id="nav-logout-btn" class="btn btn-ghost hidden">Log out</button>
-        <button id="nav-login-btn" class="btn btn-secondary" data-view="auth">Log in / Sign up</button>
+    <!-- Top Global Navigation -->
+    <header class="top-nav">
+      <div class="nav-left">
+        <a class="nav-brand" href="#" data-view="studio">
+          <span class="brand-text">Fuck<span>Like</span></span>
+          <span class="brand-badge">CREATORS</span>
+          <span class="brand-sub">CREATOR STUDIO</span>
+        </a>
       </div>
-    </nav>
 
-    <section id="view-home" class="view">
-      <div class="hero">
-        <h1>Turn yourself into<br /><em>an AI companion.</em></h1>
-        <p class="sub">Submit your likeness, let people chat with your persona, and earn a share every time it's used. You control what you submit and what stays fictional.</p>
-        <div class="cta-row">
-          <button class="btn btn-primary" data-view="auth">Become a creator</button>
-        </div>
-        <p class="trust">18+ · You choose what you share · Payouts require identity verification</p>
-      </div>
-      <div class="how">
-        <div class="how-step">
-          <div class="num">01</div>
-          <h3>Sign up</h3>
-          <p class="muted">Create a free account with your email.</p>
-        </div>
-        <div class="how-step">
-          <div class="num">02</div>
-          <h3>Submit your persona</h3>
-          <p class="muted">Give your character a name, description, and reference photos.</p>
-        </div>
-        <div class="how-step">
-          <div class="num">03</div>
-          <h3>Earn when she's used</h3>
-          <p class="muted">Every chat, portrait, and scene generated accrues a small balance to you.</p>
-        </div>
-        <div class="how-step">
-          <div class="num">04</div>
-          <h3>Verify &amp; get paid</h3>
-          <p class="muted">Once identity verification is enabled, cash out your balance.</p>
-        </div>
-      </div>
-    </section>
+      <nav class="nav-center">
+        <button class="nav-tab active" data-view="studio">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Persona Studio
+        </button>
+        <button class="nav-tab" data-view="earnings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 6v2m0 8v2"/></svg>
+          Earnings &amp; Payouts
+        </button>
+        <button class="nav-tab" data-view="bio" id="nav-btn-bio">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg>
+          My Live Bio
+        </button>
+        <a class="nav-crosslink" id="link-to-consumer" href="https://fucklike.ai" target="_blank" title="Open Consumer Platform">
+          <span class="crosslink-sparkle">✦</span>
+          <span>Explore AI Companions</span>
+          <span class="crosslink-dest">FuckLike.Ai ↗</span>
+        </a>
+      </nav>
 
-    <section id="view-auth" class="view hidden">
-      <div class="wrap" style="max-width:440px;">
-        <div class="card">
-          <div class="tabs">
-            <button class="tab active" data-auth-tab="login">Log in</button>
-            <button class="tab" data-auth-tab="signup">Sign up</button>
+      <div class="nav-right">
+        <div id="nav-user-info" class="user-pill hidden">
+          <span class="user-status-dot"></span>
+          <span id="nav-user-email" class="user-email">creator@fucklike.me</span>
+        </div>
+        <button id="nav-btn-logout" class="btn btn-ghost btn-sm hidden">Log out</button>
+        <button id="nav-btn-login" class="btn btn-secondary btn-sm" data-view="auth">Sign in</button>
+      </div>
+    </header>
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- MAIN VIEW CONTAINER -->
+    <main class="main-content">
+      
+      <!-- ============================================================ -->
+      <!-- VIEW: STUDIO (Persona Creator Studio + Live Mobile Preview)     -->
+      <!-- ============================================================ -->
+      <section id="view-studio" class="view-section active">
+        <div class="studio-layout">
+
+          <!-- Left Pane: Creator Persona Studio Controls -->
+          <div class="studio-editor-pane">
+            
+            <div class="pane-header">
+              <div class="header-titles">
+                <h1>Persona Creator Studio</h1>
+                <p class="header-subtitle">Design your AI twin, customize your link-in-bio, and earn every time fans chat on FuckLike.Ai.</p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="btn-quick-import" class="btn btn-ghost btn-xs" title="Import Persona Persona Studio or Persona JSON">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Import JSON
+                </button>
+                <button type="button" id="btn-quick-export" class="btn btn-ghost btn-xs" title="Export Persona Kit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Export Kit
+                </button>
+              </div>
+            </div>
+
+            <!-- Notice Banner -->
+            <div id="studio-alert" class="studio-alert hidden"></div>
+
+            <form id="studio-form" autocomplete="off">
+
+              <!-- SECTION 1: ARCHETYPE -->
+              <div class="form-section">
+                <div class="section-title-row">
+                  <label class="section-label">1. Archetype &amp; Persona Mode</label>
+                  <span class="section-badge">Persona Identity Core</span>
+                </div>
+                <div class="archetype-grid">
+                  <button type="button" class="archetype-chip active" data-archetype="Creator">
+                    <span class="arch-icon">💖</span>
+                    <div class="arch-info">
+                      <strong>Creator / Model</strong>
+                      <small>Social twin, influencer, intimacy</small>
+                    </div>
+                  </button>
+                  <button type="button" class="archetype-chip" data-archetype="Adult">
+                    <span class="arch-icon">🔞</span>
+                    <div class="arch-info">
+                      <strong>Adult Companion</strong>
+                      <small>18+ uncensored romance &amp; desire</small>
+                    </div>
+                  </button>
+                  <button type="button" class="archetype-chip" data-archetype="AIaaS">
+                    <span class="arch-icon">⚡</span>
+                    <div class="arch-info">
+                      <strong>AIaaS / Autonomous</strong>
+                      <small>Autonomous interactive agent</small>
+                    </div>
+                  </button>
+                  <button type="button" class="archetype-chip" data-archetype="Marketing">
+                    <span class="arch-icon">🎯</span>
+                    <div class="arch-info">
+                      <strong>Brand Ambassador</strong>
+                      <small>Promotions, outreach, conversion</small>
+                    </div>
+                  </button>
+                  <button type="button" class="archetype-chip" data-archetype="SaaS">
+                    <span class="arch-icon">💼</span>
+                    <div class="arch-info">
+                      <strong>Executive Twin</strong>
+                      <small>Advisory, professional, booking</small>
+                    </div>
+                  </button>
+                  <button type="button" class="archetype-chip" data-archetype="Custom">
+                    <span class="arch-icon">🔮</span>
+                    <div class="arch-info">
+                      <strong>Custom Hybrid</strong>
+                      <small>Freeform character &amp; personality</small>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- SECTION 2: IDENTITY & BRANDING -->
+              <div class="form-section">
+                <label class="section-label">2. Identity &amp; Handle</label>
+                <div class="field-grid-2">
+                  <div class="field-group">
+                    <label for="inp-display-name">Display Name</label>
+                    <input type="text" id="inp-display-name" required maxlength="60" placeholder="e.g. Aidz or Jordyn Miller" value="Aidz" />
+                  </div>
+                  <div class="field-group">
+                    <label for="inp-handle">Handle (for bio link &amp; companion ID)</label>
+                    <div class="input-prefix-wrap">
+                      <span class="input-prefix">@</span>
+                      <input type="text" id="inp-handle" required maxlength="32" pattern="[a-zA-Z0-9_-]+" placeholder="aidz" value="aidz" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="inp-headline">Headline / Tagline</label>
+                  <input type="text" id="inp-headline" maxlength="120" placeholder="e.g. Creator & Model • AI Companion Twin" value="Creator & Model • AI Companion Twin" />
+                </div>
+
+                <div class="field-group">
+                  <label for="inp-bio">Short Bio</label>
+                  <textarea id="inp-bio" rows="3" maxlength="600" placeholder="Tell fans about yourself, your vibe, and what they can explore...">Crafting digital identities and AI companion models with Persona Studio & FuckLike. Chat with my official AI twin 24/7 or join me in 3D rooms.</textarea>
+                </div>
+              </div>
+
+              <!-- SECTION 3: LIKENESS, MARK & SD GENERATOR -->
+              <div class="form-section">
+                <div class="section-title-row">
+                  <label class="section-label">3. Avatar &amp; Likeness Studio</label>
+                  <span class="engine-indicator" id="engine-sd-status">
+                    <span class="status-pip online"></span>
+                    <span id="sd-engine-label">Local Neural Engine :7860</span>
+                  </span>
+                </div>
+
+                <div class="avatar-studio-box">
+                  <div class="avatar-preview-side">
+                    <div class="avatar-ring-frame">
+                      <img id="avatar-img-preview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80" alt="Avatar Preview" />
+                      <div id="avatar-gen-spinner" class="avatar-spinner hidden">
+                        <div class="spinner-core"></div>
+                      </div>
+                    </div>
+                    <div class="avatar-quick-ops">
+                      <button type="button" id="btn-upload-avatar" class="btn btn-secondary btn-xs">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Upload Photo
+                      </button>
+                      <input type="file" id="file-avatar-input" accept="image/*" class="hidden" />
+                      <button type="button" id="btn-shuffle-seed" class="btn btn-ghost btn-xs" title="New Random Seed">🎲 Randomize</button>
+                    </div>
+                  </div>
+
+                  <div class="avatar-prompt-side">
+                    <label for="inp-avatar-prompt">Generation Prompt (Neural Image Engine)</label>
+                    <textarea id="inp-avatar-prompt" rows="2" placeholder="e.g. Stunning 23yo female creator, athletic build, radiant smile, studio lighting, hyperrealistic 8k portrait">Stunning 23yo female creator, athletic build, warm radiant smile, dramatic studio lighting, 8k ultra-detailed portrait</textarea>
+                    
+                    <div class="field-grid-2" style="margin-top:0.6rem;">
+                      <div>
+                        <label for="sel-avatar-style">Visual Style</label>
+                        <select id="sel-avatar-style">
+                          <option value="photorealistic">Photorealistic Studio (Hyper-real)</option>
+                          <option value="glamour">Glamour &amp; Fashion</option>
+                          <option value="velvet">Velvet Bedroom / Intimate</option>
+                          <option value="cyberpunk">Cyberpunk Neon</option>
+                          <option value="stylized">Stylized Anime / Illustrious</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="inp-avatar-seed">Seed (optional)</label>
+                        <input type="number" id="inp-avatar-seed" placeholder="Auto (Random)" />
+                      </div>
+                    </div>
+
+                    <div class="generator-cta-row">
+                      <button type="button" id="btn-generate-avatar" class="btn btn-accent btn-sm">
+                        <span class="btn-sparkle">✨</span>
+                        <span id="btn-generate-avatar-text">Generate Portrait with Neural Core (:7860)</span>
+                      </button>
+                      <button type="button" id="btn-animate-portrait" class="btn btn-secondary btn-sm" title="Generate Living Looping MP4">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                        Living Video Loop
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3D Scans & Photos Drawer -->
+                <div class="scan-drawer-collapsible">
+                  <button type="button" id="toggle-scan-drawer" class="btn btn-ghost btn-xs full text-left">
+                    <span id="scan-arrow">▶</span>
+                    <span>3D Scan Links &amp; Extra Photo References (mobile 3D photogrammetry and scan apps)</span>
+                  </button>
+                  <div id="scan-drawer-content" class="scan-content hidden">
+                    <div class="field-group">
+                      <label for="inp-scans">3D Scan URLs (one per line)</label>
+                      <textarea id="inp-scans" rows="2" placeholder="https://poly.cam/capture/...&#10;https://sketchfab.com/..."></textarea>
+                      <span class="field-hint">Paste links from mobile 3D photogrammetry and scan apps to enable your likeness inside Spatial 3D Engine 3D rooms.</span>
+                    </div>
+                    <div class="field-group">
+                      <label for="inp-ref-photos">Reference Photo URLs (one per line)</label>
+                      <textarea id="inp-ref-photos" rows="2" placeholder="https://...&#10;https://..."></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 4: VOICE PROFILE -->
+              <div class="form-section">
+                <label class="section-label">4. Voice Profile &amp; Tone</label>
+                <div class="voice-picker-row">
+                  <div class="voice-select-wrap">
+                    <select id="sel-voice-profile">
+                      <option value="en-US-AvaMultilingualNeural">Ava — Warm, sensual &amp; intimate (Default)</option>
+                      <option value="en-US-JennyNeural">Nova — Playful, energetic &amp; teasing</option>
+                      <option value="en-US-AriaNeural">Echo — Sophisticated, deep &amp; mysterious</option>
+                      <option value="en-US-SaraNeural">Velvet — Husky, whispery &amp; late-night</option>
+                      <option value="en-US-AmberNeural">Bratty — Sassy, challenging &amp; witty</option>
+                      <option value="en-US-GuyNeural">Alloy — Grounded, calm &amp; direct</option>
+                    </select>
+                  </div>
+                  <button type="button" id="btn-test-voice" class="btn btn-secondary btn-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    Test Voice Line
+                  </button>
+                </div>
+              </div>
+
+              <!-- SECTION 5: FEATURED LINKS STACK (Link-in-Bio Builder) -->
+              <div class="form-section">
+                <div class="section-title-row">
+                  <label class="section-label">5. Featured Links Stack (Creator Link-in-Bio)</label>
+                  <span class="section-badge">Live Mobile Tree</span>
+                </div>
+                <p class="section-subtext">These links appear on your public Link-in-Bio page. The top FuckLike.Ai companion link is pinned to maximize fan chat conversions.</p>
+
+                <!-- Pinned Premier Card -->
+                <div class="pinned-companion-card">
+                  <div class="pinned-icon">💬</div>
+                  <div class="pinned-body">
+                    <div class="pinned-tag">PINNED PREMIER CALL-TO-ACTION</div>
+                    <div class="pinned-title">Chat with my AI Twin on FuckLike.Ai</div>
+                    <div class="pinned-url" id="lbl-pinned-chat-url">https://fucklike.ai/?companion=creator_aidz</div>
+                  </div>
+                  <div class="pinned-badge">Auto-Linked</div>
+                </div>
+
+                <!-- Quick Presets Row -->
+                <div class="quick-preset-bar">
+                  <span class="preset-label">Quick Add:</span>
+                  <button type="button" class="btn-preset-chip" data-preset="onlyfans">+ OnlyFans</button>
+                  <button type="button" class="btn-preset-chip" data-preset="fansly">+ Fansly</button>
+                  <button type="button" class="btn-preset-chip" data-preset="instagram">+ Instagram</button>
+                  <button type="button" class="btn-preset-chip" data-preset="tiktok">+ TikTok</button>
+                  <button type="button" class="btn-preset-chip" data-preset="x">+ X (Twitter)</button>
+                  <button type="button" class="btn-preset-chip" data-preset="room">+ 3D Spatial Room</button>
+                  <button type="button" class="btn-preset-chip" data-preset="wishlist">+ Wishlist</button>
+                  <button type="button" class="btn-preset-chip" data-preset="call">+ VIP Audio Call</button>
+                </div>
+
+                <!-- Dynamic Links List -->
+                <div id="links-stack-list" class="links-stack-list">
+                  <!-- Injected via JavaScript -->
+                </div>
+
+                <button type="button" id="btn-add-custom-link" class="btn btn-secondary btn-sm full" style="margin-top:0.75rem;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Custom Link
+                </button>
+              </div>
+
+              <!-- SECTION 6: SOCIALS STACK -->
+              <div class="form-section">
+                <label class="section-label">6. Socials Profile Stack</label>
+                <div class="socials-input-grid">
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">𝕏</span>
+                    <input type="text" id="soc-x" placeholder="username" />
+                  </div>
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">📸</span>
+                    <input type="text" id="soc-instagram" placeholder="instagram" />
+                  </div>
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">🎵</span>
+                    <input type="text" id="soc-tiktok" placeholder="tiktok" />
+                  </div>
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">🔞</span>
+                    <input type="text" id="soc-onlyfans" placeholder="onlyfans" />
+                  </div>
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">✈️</span>
+                    <input type="text" id="soc-telegram" placeholder="telegram" />
+                  </div>
+                  <div class="social-input-row">
+                    <span class="social-prefix-badge">👾</span>
+                    <input type="text" id="soc-discord" placeholder="discord.gg/..." />
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 7: VAULT & COMPUTE SETTINGS -->
+              <div class="form-section">
+                <div class="section-title-row">
+                  <label class="section-label">7. Vault &amp; Compute Pipeline</label>
+                  <span class="section-badge">Architecture</span>
+                </div>
+                <div class="compute-status-strip">
+                  <div class="compute-node">
+                    <span class="node-dot online"></span>
+                    <div class="node-meta">
+                      <strong>SD Engine :7860</strong>
+                      <small>Neural Image Engine (Local GPU)</small>
+                    </div>
+                  </div>
+                  <div class="compute-node">
+                    <span class="node-dot online"></span>
+                    <div class="node-meta">
+                      <strong>Director LLM :30000</strong>
+                      <small>Abliterated Dialogue</small>
+                    </div>
+                  </div>
+                  <div class="compute-node">
+                    <span class="node-dot online"></span>
+                    <div class="node-meta">
+                      <strong>Persona Matrix :7861</strong>
+                      <small>4,096 Grid &amp; Vault</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ACTION BAR -->
+              <div class="studio-action-bar">
+                <button type="submit" id="btn-save-publish" class="btn btn-primary btn-lg">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Save &amp; Publish Persona Kit
+                </button>
+                <button type="button" id="btn-copy-bio-link" class="btn btn-secondary btn-lg">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  Copy Bio Link
+                </button>
+                <button type="button" id="btn-open-chat-test" class="btn btn-accent btn-lg">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  Test Chat on FuckLike.Ai ↗
+                </button>
+              </div>
+
+            </form>
           </div>
-          <div id="auth-notice"></div>
-          <form id="auth-form">
-            <label>Email
-              <input type="email" id="auth-email" required autocomplete="email" />
-            </label>
-            <label>Password
-              <input type="password" id="auth-password" required autocomplete="current-password" minlength="8" />
-              <span class="field-hint">At least 8 characters.</span>
-            </label>
-            <button type="submit" id="auth-submit" class="btn btn-primary full">Log in</button>
-          </form>
-        </div>
-      </div>
-    </section>
 
-    <section id="view-dashboard" class="view hidden">
-      <div class="wrap">
-        <div id="dashboard-notice"></div>
+          <!-- Right Pane: Persona Studio Simulated Mobile Frame (Real-Time Reactive) -->
+          <div class="studio-preview-pane">
+            <div class="phone-stage">
+              <div class="preview-toolbar">
+                <span class="preview-title">Live Creator Mobile Card</span>
+                <div class="preview-btn-group">
+                  <button type="button" id="btn-view-fullscreen-bio" class="btn btn-ghost btn-xs" title="Open Full Screen Bio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Fullscreen
+                  </button>
+                  <button type="button" id="btn-share-mobile" class="btn btn-ghost btn-xs" title="Share">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    Share
+                  </button>
+                </div>
+              </div>
 
-        <div class="stat-row">
-          <div class="stat">
-            <div class="label">Accrued balance</div>
-            <div class="value" id="stat-balance">$0.00</div>
+              <!-- iPhone Bezel Mockup -->
+              <div class="phone-frame">
+                <!-- Speaker / Dynamic Island -->
+                <div class="phone-dynamic-island">
+                  <div class="island-camera"></div>
+                </div>
+
+                <!-- Phone Scrollable Canvas -->
+                <div class="phone-screen" id="phone-screen">
+                  
+                  <div class="mobile-bio-card">
+                    <!-- Avatar & Glowing Ring -->
+                    <div class="mobile-avatar-wrap">
+                      <div class="mobile-avatar-glow"></div>
+                      <img id="m-avatar" class="mobile-avatar-img" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80" alt="Avatar" />
+                      <span class="mobile-verified-badge" title="Verified Creator Twin">✓</span>
+                    </div>
+
+                    <!-- Creator Details -->
+                    <h2 id="m-name" class="mobile-name">Aidz</h2>
+                    <div class="mobile-handle-row">
+                      <span id="m-handle" class="mobile-handle">@aidz</span>
+                      <span class="mobile-dot">•</span>
+                      <span id="m-archetype" class="mobile-archetype-tag">Creator</span>
+                    </div>
+
+                    <p id="m-headline" class="mobile-headline">Creator &amp; Model • AI Companion Twin</p>
+                    <p id="m-bio" class="mobile-bio">Crafting digital identities and AI companion models with Persona Studio &amp; FuckLike. Chat with my official AI twin 24/7 or join me in 3D rooms.</p>
+
+                    <!-- Premier Pinned Action -->
+                    <div class="mobile-premier-wrap">
+                      <a id="m-premier-link" href="https://fucklike.ai/?companion=creator_aidz" target="_blank" class="mobile-premier-btn">
+                        <span class="premier-sparkle">✦</span>
+                        <div class="premier-text-group">
+                          <span class="premier-label">Chat with my AI Twin</span>
+                          <span class="premier-sub">100% Uncensored • On FuckLike.Ai ↗</span>
+                        </div>
+                        <svg class="premier-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                      </a>
+                    </div>
+
+                    <!-- Featured Links Stack -->
+                    <div id="m-links-container" class="mobile-links-stack">
+                      <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Social Icons Row -->
+                    <div id="m-socials-container" class="mobile-socials-row">
+                      <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Watermark / Footer -->
+                    <div class="mobile-footer">
+                      <a href="/" class="mobile-footer-brand">FuckLike.Me Creators</a>
+                      <span class="mobile-footer-note">18+ AI Twin &amp; Link-in-Bio Network</span>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="stat">
-            <div class="label">Verification status</div>
-            <div class="value"><span id="stat-verification" class="badge badge-unverified">Unverified</span></div>
+
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW: EARNINGS & PAYOUTS                                     -->
+      <!-- ============================================================ -->
+      <section id="view-earnings" class="view-section hidden">
+        <div class="wrap" style="max-width:840px;">
+          <div class="earnings-hero">
+            <span class="earnings-kicker">MONETIZATION DASHBOARD</span>
+            <h1>Creator Earnings &amp; Royalties</h1>
+            <p class="muted">You earn a royalty whenever fans chat with your AI companion, generate scene portraits, or enter 3D rooms on FuckLike.Ai.</p>
+          </div>
+
+          <div class="stats-cards-grid">
+            <div class="stat-card">
+              <span class="stat-card-label">Accrued Balance</span>
+              <div class="stat-card-value" id="stat-accrued-usd">$128.50</div>
+              <span class="stat-card-hint">Ready for payout</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-label">Total Fan Chats</span>
+              <div class="stat-card-value" id="stat-total-chats">890</div>
+              <span class="stat-card-hint">$0.05 / interaction</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-label">Images &amp; 3D Sessions</span>
+              <div class="stat-card-value" id="stat-total-media">154</div>
+              <span class="stat-card-hint">Generated by fans</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-label">Identity Verification</span>
+              <div class="stat-card-value">
+                <span id="stat-verify-badge" class="badge-status verified">Verified Creator</span>
+              </div>
+              <span class="stat-card-hint">Payouts enabled</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:1.5rem;">
+            <h2>Request Payout</h2>
+            <p class="card-sub">Withdraw your balance directly to your bank account, Stripe, or Crypto wallet.</p>
+            <form id="form-payout" class="payout-form-row">
+              <div class="field-group" style="flex:1;">
+                <label for="inp-payout-amount">Withdrawal Amount ($ USD)</label>
+                <input type="number" id="inp-payout-amount" min="10" step="0.01" value="128.50" placeholder="10.00" />
+              </div>
+              <div class="field-group" style="flex:1;">
+                <label for="sel-payout-method">Payment Rail</label>
+                <select id="sel-payout-method">
+                  <option value="usdt">USDT / USDC (Instant Crypto)</option>
+                  <option value="stripe">Stripe Express / Direct Deposit</option>
+                  <option value="bank">ACH / Wire Transfer</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="align-self:flex-end;">Withdraw Funds</button>
+            </form>
           </div>
         </div>
+      </section>
 
-        <div class="card">
-          <h2>Your creator profile</h2>
-          <p class="card-sub">This is what people see if your persona is featured. Re-submit any time to update it.</p>
-          <form id="profile-form">
-            <label>Display name
-              <input type="text" id="p-display-name" required maxlength="80" placeholder="How you want to be known" />
-            </label>
-            <label>Bio <span class="muted">(optional)</span>
-              <textarea id="p-bio" maxlength="2000" placeholder="A short bio, tone, vibe — whatever you want people to know."></textarea>
-            </label>
-            <button type="submit" class="btn btn-primary full">Save profile</button>
-          </form>
+      <!-- ============================================================ -->
+      <!-- VIEW: STANDALONE LINK-IN-BIO PAGE (Full-Screen Landing)       -->
+      <!-- ============================================================ -->
+      <section id="view-bio" class="view-section hidden">
+        <div class="standalone-bio-wrapper">
+          <div class="standalone-bio-topbar">
+            <button type="button" id="btn-bio-back-to-studio" class="btn btn-secondary btn-sm">
+              ← Return to Creator Studio
+            </button>
+            <button type="button" id="btn-bio-copy-share" class="btn btn-primary btn-sm">
+              Copy Link to Share
+            </button>
+          </div>
+
+          <div class="standalone-bio-container" id="standalone-bio-card">
+            <!-- Mirrored content from mobile card -->
+          </div>
         </div>
+      </section>
 
-        <div class="card">
-          <h2>Your persona</h2>
-          <p class="card-sub">The character people actually chat with. The persona ID links your submissions to your earnings — pick one you'll keep using.</p>
-          <form id="persona-form">
-            <label>Persona ID
-              <input type="text" id="pr-id" required maxlength="80" pattern="[A-Za-z0-9_-]+" placeholder="e.g. your-name (letters, numbers, - and _ only)" />
-              <span class="field-hint">Can't be changed once other people are chatting with it — choose carefully.</span>
-            </label>
-            <label>Display name
-              <input type="text" id="pr-display-name" required maxlength="80" placeholder="Your character's name" />
-            </label>
-            <label>Description <span class="muted">(optional)</span>
-              <textarea id="pr-description" maxlength="2000" placeholder="Personality, style, backstory — whatever defines the character."></textarea>
-            </label>
-            <label>Reference photo URLs <span class="muted">(optional, one per line)</span>
-              <textarea id="pr-photos" placeholder="https://...&#10;https://..."></textarea>
-              <span class="field-hint">Links to photos, not uploaded files — host them somewhere first (e.g. Imgur) and paste the links here.</span>
-            </label>
-            <label>3D scan links <span class="muted">(optional, one per line)</span>
-              <textarea id="pr-scans" placeholder="https://poly.cam/capture/...&#10;https://..."></textarea>
-              <span class="field-hint">Scan yourself with an app like Polycam, RealityScan, or in3D, then paste the share link it gives you here — same idea as the photo links above, nothing uploads through this page.</span>
-            </label>
-            <button type="submit" class="btn btn-primary full">Save persona</button>
-          </form>
+      <!-- ============================================================ -->
+      <!-- VIEW: AUTH (Sign up / Log in)                                -->
+      <!-- ============================================================ -->
+      <section id="view-auth" class="view-section hidden">
+        <div class="wrap" style="max-width:440px;">
+          <div class="card auth-card">
+            <div class="auth-tabs">
+              <button type="button" class="tab-btn active" data-auth-mode="login">Log in</button>
+              <button type="button" class="tab-btn" data-auth-mode="signup">Sign up</button>
+            </div>
+            <div id="auth-alert" class="studio-alert hidden"></div>
+            <form id="auth-form" style="margin-top:1.25rem;">
+              <div class="field-group">
+                <label for="auth-email">Email</label>
+                <input type="email" id="auth-email" required placeholder="creator@example.com" />
+              </div>
+              <div class="field-group">
+                <label for="auth-password">Password</label>
+                <input type="password" id="auth-password" required minlength="8" placeholder="••••••••" />
+              </div>
+              <button type="submit" id="auth-submit-btn" class="btn btn-primary full" style="margin-top:1rem;">Log in</button>
+            </form>
+          </div>
         </div>
+      </section>
 
-        <div class="card">
-          <h2>Get paid</h2>
-          <p class="card-sub">Verify your identity, then cash out your accrued balance.</p>
-          <div id="verification-status-block"></div>
-          <button id="btn-start-verification" class="btn btn-secondary full" style="margin-bottom:1rem;">Start identity verification</button>
-          <form id="payout-form">
-            <label>Amount to withdraw (USD)
-              <input type="number" id="payout-amount" min="0.01" step="0.01" placeholder="0.00" />
-            </label>
-            <button type="submit" id="btn-request-payout" class="btn btn-primary full">Request payout</button>
-          </form>
-          <div id="payout-notice"></div>
-        </div>
-      </div>
-    </section>
-
-    <p class="footer-note">FuckLike Creators · 18+ · <a href="https://fucklike.ai" style="color:var(--pink);">fucklike.ai</a></p>
+    </main>
   </div>
+
   <script src="app.js"></script>
 </body>
 </html>

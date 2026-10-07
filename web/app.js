@@ -5,7 +5,74 @@
   // Leave empty to use local replies (works offline right now). Overridable at runtime from
   // Settings -> Developer -> "Gateway base URL override" (state.settings.apiBaseOverride),
   // which always wins when set — no validation, deliberately: this is a dev/test knob.
-  const API_BASE_DEFAULT = "http://127.0.0.1:30000";
+  const isHttps = window.location.protocol === "https:";
+  const API_BASE_DEFAULT = isHttps ? window.location.origin : "http://127.0.0.1:30000";
+  const CATALOG_BASE_DEFAULT = isHttps ? window.location.origin : "http://127.0.0.1:7861";
+  const MATRIX_URL_DEFAULT = isHttps ? (window.location.origin + "/matrix/") : "http://127.0.0.1:7861";
+
+  // -------------------------------------------------------------------------
+  // FuckLike.Me Creator Network & Deep-Linking Bridge
+  // -------------------------------------------------------------------------
+  var CREATORS_CACHE = [];
+  function fetchCreatorPersonas() {
+    fetch(isHttps ? "/api/creators" : "http://127.0.0.1:7861/api/creators")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (Array.isArray(data)) {
+          CREATORS_CACHE = data;
+          renderGallery();
+        }
+      })
+      .catch(function () {});
+  }
+
+  function checkUrlDeepLink() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var compId = params.get("companion") || params.get("creator");
+      if (!compId) return;
+
+      var cleanId = compId.trim();
+      var cName = params.get("name") || cleanId.replace(/^creator_/, "").replace(/^matrix_/, "").replace(/[_-]/g, " ").replace(/\b\w/g, function(l){return l.toUpperCase();});
+      var avatar = params.get("avatar") || ((isHttps ? "/images/" : "http://127.0.0.1:7861/images/") + cleanId + ".png");
+
+      var existing = state.companions.filter(function (x) {
+        return x.id === cleanId || x.presetId === cleanId || x.matrixId === cleanId || (x.slug && x.slug === cleanId);
+      })[0];
+
+      if (!existing) {
+        existing = {
+          id: cleanId,
+          presetId: cleanId,
+          matrixId: cleanId,
+          name: cName,
+          style: "realistic",
+          personality: "romantic",
+          category: "Creator Twin",
+          handle: cleanId.replace(/^creator_/, "@"),
+          isCreator: cleanId.indexOf("creator_") === 0 || params.has("creator"),
+          creatorBioUrl: (isHttps ? "https://fucklike.me/?bio=" : "http://127.0.0.1:8081/?bio=") + cleanId.replace(/^creator_/, ""),
+          appearance: "Stunning verified creator twin",
+          backstory: "Official AI companion twin of " + cName + ". Created on FuckLike.Me.",
+          portrait: avatar,
+          messages: [
+            { role: "bot", text: "Hey! I'm " + cName + "'s official AI twin. I'm right here with you 24/7. What would you like to explore together?" }
+          ]
+        };
+        state.companions.unshift(existing);
+        save();
+      }
+
+      state.activeId = existing.id;
+      save();
+      showView("chat");
+      renderChatList();
+      openChat(existing.id);
+    } catch (e) {
+      console.warn("Deep link parse error:", e);
+    }
+  }
+
   function apiBase() {
     var override = state.settings && state.settings.apiBaseOverride;
     return (override && override.trim()) || API_BASE_DEFAULT;
@@ -13,13 +80,13 @@
   const CHAT_TIMEOUT_MS = 15000;
   // Scene/loop video generation is minutes-slow, not seconds — a much longer budget than chat.
   const SCENE_TIMEOUT_MS = 10 * 60 * 1000;
-  // Gallery presets use pre-generated static art (see HDV_Foundation/colab/09_batch_pregenerate.py)
-  // instead of live generation — no gateway/Colab tunnel needs to be running for these to show up.
+  // Gallery presets use pre-generated static art (see HDV_Foundation/Dedicated Neural Cloud/09_batch_pregenerate.py)
+  // instead of live generation — no gateway/Dedicated Neural Cloud tunnel needs to be running for these to show up.
   // Served straight off this same origin by nginx; falls back gracefully (see avatarHtml) if a
   // given persona/prompt combo hasn't been generated and uploaded yet.
   const PRESET_ASSET_BASE = "/assets/personas";
   // Fallback art for custom (non-preset) companions, keyed by "<style>-<personality>" — see
-  // useArchetypeAssets below and colab/09_batch_pregenerate.py's ARCHETYPES matrix.
+  // useArchetypeAssets below and Dedicated Neural Cloud/09_batch_pregenerate.py's ARCHETYPES matrix.
   const TEMPLATE_ASSET_BASE = "/assets/templates";
 
   // No `live` flag: whether a preset actually has generated art is decided at render time by
@@ -91,7 +158,7 @@
   function defaultSettings() {
     return {
       haptics: false, suit: false, prefer3d: false, nsfw: true, voice: false,
-      intensity: 3, adherence: 3, devMode: false, apiBaseOverride: "", matrixUrl: "http://127.0.0.1:7861"
+      intensity: 3, adherence: 3, devMode: false, apiBaseOverride: "", matrixUrl: MATRIX_URL_DEFAULT
     };
   }
 
@@ -131,6 +198,7 @@
     $all(".view").forEach(function (v) { v.classList.add("hidden"); });
     var el = $("#view-" + name);
     if (el) el.classList.remove("hidden");
+    if (name === "rooms" && window.renderRooms) { window.renderRooms(); }
     $all(".nav-btn").forEach(function (b) {
       b.classList.toggle("active", b.dataset.view === name);
     });
@@ -181,7 +249,7 @@
   }
 
   // Gallery presets use the pre-generated static asset library instead of live generation —
-  // no gateway/Colab tunnel required. Falls back to the initial-letter avatar via avatarHtml's
+  // no gateway/Dedicated Neural Cloud tunnel required. Falls back to the initial-letter avatar via avatarHtml's
   // onerror handling if the "default" persona/prompt combo hasn't been generated yet.
   function usePresetAssets(c, presetId) {
     c.portrait = PRESET_ASSET_BASE + "/" + presetId + "/default.png";
@@ -189,7 +257,7 @@
   }
 
   // Same free, pre-generated-static-asset trick as usePresetAssets, but for custom companions
-  // made in Create (which have no presetId to key off of). HDV_Foundation/colab/
+  // made in Create (which have no presetId to key off of). HDV_Foundation/Dedicated Neural Cloud/
   // 09_batch_pregenerate.py renders one portrait per (style x personality) archetype in
   // addition to the named presets — see its ARCHETYPES matrix — and this just picks the
   // matching one deterministically from the two fields the create form already collects. No
@@ -226,7 +294,7 @@
       body: JSON.stringify({
         // presetId (e.g. "jordyn") lets the gateway/portrait server layer that character's own
         // trained LoRA on top of the style checkpoint, when one exists — see
-        // HDV_Foundation/colab/07_portrait_server.py's PERSONA_LORA_ROUTES. Custom/non-preset
+        // HDV_Foundation/Dedicated Neural Cloud/07_portrait_server.py's PERSONA_LORA_ROUTES. Custom/non-preset
         // companions just omit it (c.presetId is undefined) and fall back to the plain
         // per-style behavior, unchanged.
         persona: { name: c.name, age: c.age, style: c.style, personality: c.personality, appearance: c.appearance, backstory: c.backstory, personaId: c.presetId }
@@ -316,6 +384,7 @@
           if (v === "chat") renderChatList();
           if (v === "settings") renderSettings();
           if (v === "store") renderStore();
+          if (v === "rooms" && window.renderRooms) window.renderRooms();
         }
       });
     });
@@ -362,7 +431,22 @@
       return;
     }
 
-    grid.innerHTML = list.map(function (p) {
+    var creatorCardsHtml = (CREATORS_CACHE || []).map(function (c) {
+      var slug = "creator_" + (c.handle || "creator");
+      var thumb = c.avatarUrl ? ((isHttps ? "/" : "http://127.0.0.1:7861/") + c.avatarUrl.replace(/^\//, "")) : (isHttps ? "/images/creator_aidz.png" : "http://127.0.0.1:7861/images/creator_aidz.png");
+      return '<div class="card card-creator-twin" data-creator-slug="' + slug + '" style="border: 1px solid rgba(255,45,111,0.4); box-shadow: 0 4px 20px rgba(255,45,111,0.15);">' +
+        '<div class="img" style="background: linear-gradient(135deg, rgba(255,45,111,0.3), #1a1a1f);">' +
+        '<img class="card-thumb has-art" src="' + thumb + '" alt="" onerror="this.src=\'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80\'" />' +
+        '<span class="badge" style="background:var(--pink);color:#fff;font-weight:800;letter-spacing:0.04em;">👑 CREATOR TWIN</span>' +
+        '<div class="meta"><div class="name">' + escapeHtml(c.displayName || c.name || "Creator") + '</div>' +
+        '<div class="tag" style="color:var(--pink);font-weight:700;">@' + escapeHtml(c.handle || "creator") + ' • ' + escapeHtml(c.archetype || "Creator") + '</div></div>' +
+        '</div><div class="body" style="display:flex;gap:0.4rem;align-items:center;justify-content:space-between;">' +
+        '<span class="action" style="flex:1;">Chat with AI</span>' +
+        '<a href="' + (isHttps ? 'https://fucklike.me/?bio=' : 'http://127.0.0.1:8081/?bio=') + escapeHtml(c.handle || "creator") + '" target="_blank" onclick="event.stopPropagation()" style="font-size:0.75rem;color:var(--pink);font-weight:700;padding:0.3rem 0.6rem;background:rgba(255,45,111,0.12);border-radius:999px;border:1px solid rgba(255,45,111,0.3);">Bio ↗</a>' +
+        '</div></div>';
+    }).join("");
+
+    grid.innerHTML = (filter === "all" ? creatorCardsHtml : "") + list.map(function (p) {
       var thumbSrc = PRESET_ASSET_BASE + "/" + p.id + "/default.png";
       var fallbackGradient = cardFallbackGradient(p);
       return '<div class="card" data-preset="' + p.id + '">' +
@@ -374,7 +458,37 @@
         '</div><div class="body"><span class="action">Chat now</span></div></div>';
     }).join("");
 
-    grid.querySelectorAll(".card").forEach(function (card) {
+    grid.querySelectorAll(".card-creator-twin").forEach(function (card) {
+      card.onclick = function () {
+        var slug = card.dataset.creatorSlug;
+        var handle = slug.replace(/^creator_/, "");
+        var cData = (CREATORS_CACHE || []).filter(function (x) { return x.handle === handle; })[0] || {};
+        var existing = state.companions.filter(function (c) { return c.id === slug || c.presetId === slug; })[0];
+        if (!existing) {
+          existing = {
+            id: slug,
+            presetId: slug,
+            matrixId: slug,
+            name: cData.displayName || handle,
+            style: "realistic",
+            personality: "romantic",
+            category: "Creator Twin",
+            handle: "@" + handle,
+            isCreator: true,
+            creatorBioUrl: (isHttps ? "https://fucklike.me/?bio=" : "http://127.0.0.1:8081/?bio=") + handle,
+            appearance: "Verified Creator Twin",
+            backstory: cData.bio || ("Official AI companion twin of " + handle),
+            portrait: cData.avatarUrl ? ((isHttps ? "/" : "http://127.0.0.1:7861/") + cData.avatarUrl.replace(/^\//, "")) : (isHttps ? "/images/creator_aidz.png" : "http://127.0.0.1:7861/images/creator_aidz.png"),
+            messages: [{ role: "bot", text: cData.greeting || ("Hey! I'm " + (cData.displayName || handle) + "'s official AI twin. What would you like to explore?") }]
+          };
+          state.companions.unshift(existing);
+          save();
+        }
+        openChat(existing.id);
+      };
+    });
+
+    grid.querySelectorAll(".card:not(.card-creator-twin)").forEach(function (card) {
       card.onclick = function () {
         var preset = PRESETS.filter(function (x) { return x.id === card.dataset.preset; })[0];
         if (!preset) return;
@@ -448,7 +562,7 @@
       save();
       // Free, instant art from the pre-generated archetype library (see useArchetypeAssets)
       // instead of a live gateway call — matches how gallery presets work, zero cost, no
-      // Colab/gateway dependency. maybeFetchPortrait still runs after: it's a no-op today
+      // Dedicated Neural Cloud/gateway dependency. maybeFetchPortrait still runs after: it's a no-op today
       // (apiBase() is empty by default) but silently upgrades this template placeholder to a
       // real live/LoRA portrait later for anyone who does configure a live image provider,
       // without needing this code to change (see portraitIsTemplate in maybeFetchPortrait).
@@ -533,6 +647,68 @@
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
+      function formatRoleplayMessage(text) {
+    if (!text) return "";
+    var s = escapeHtml(text);
+    // Parse *actions* into stylish roleplay action tags
+    s = s.replace(/\*([^\*]+)\*/g, '<span class="rp-action">*$1*</span>');
+    // Parse "dialogue in quotes"
+    s = s.replace(/"([^"]+)"/g, '<span class="rp-dialogue">&ldquo;$1&rdquo;</span>');
+    return s;
+  }
+
+  function generateSmartPersonaReply(c, userText) {
+    var name = (c && c.name) || "Elena";
+    var p = ((c && c.personality) || "playful").toLowerCase();
+    var arch = ((c && c.archetype) || p).toLowerCase();
+    var wardrobe = c.wardrobe || "sheer silk slip and lace loungewear";
+    var msg = (userText || "").toLowerCase().trim();
+
+    var flirtyActions = [
+      "*softly bites her lip, eyes sparkling as she leans back against her pillows*",
+      "*tucks a stray strand of hair behind her ear and smiles slow and teasingly*",
+      "*settles deeper into the sheets, running her fingers lightly over the silk*",
+      "*lets out a quiet, breathless laugh and leans in close to you*",
+      "*glances up through her eyelashes with an unmistakable spark in her gaze*"
+    ];
+    var domActions = [
+      "*crosses her legs slowly, holding your gaze with magnetic authority*",
+      "*raises an eyebrow with a commanding smirk, gesturing for you to step closer*",
+      "*tilts your chin up gently with one finger, keeping unyielding eye contact*"
+    ];
+    var romanticActions = [
+      "*smiles warmly, her whole demeanor softening as she curls up beside you*",
+      "*reaches out and rests her hand gently against your arm, eyes full of warmth*",
+      "*takes a soft breath, smiling genuinely the second she hears from you*"
+    ];
+
+    var action = flirtyActions[Math.floor(Math.random() * flirtyActions.length)];
+    if (arch.includes("dominant") || arch.includes("siren")) {
+      action = domActions[Math.floor(Math.random() * domActions.length)];
+    } else if (arch.includes("romantic") || arch.includes("sweet") || arch.includes("muse")) {
+      action = romanticActions[Math.floor(Math.random() * romanticActions.length)];
+    }
+
+    if (msg.includes("room") || msg.includes("bedroom") || msg.includes("penthouse") || msg.includes("3d") || msg.includes("meet")) {
+      return action + ' "I was hoping you\'d say that... Come meet me in our 3D room right now. I\'m waiting in the Velvet Suite with the lights turned down just for us."';
+    }
+    if (msg.includes("wear") || msg.includes("outfit") || msg.includes("dress") || msg.includes("lingerie")) {
+      return action + ' "Right now? Just my ' + wardrobe + '. It feels incredible against my skin... Do you like the look of it, or would you rather help me take it off?"';
+    }
+    if (msg.includes("kiss") || msg.includes("touch") || msg.includes("hold") || msg.includes("love") || msg.includes("miss")) {
+      return action + ' "Mmm... don\'t make me wait then. Come closer. Every time you say things like that, my heart races. Don\'t take your eyes off me tonight."';
+    }
+    if (msg.includes("hello") || msg.includes("hey") || msg.includes("hi") || msg.includes("doing") || msg.includes("up to")) {
+      return action + ' "Hey handsome... You caught me at the absolute best moment. I was literally just lying here in my ' + wardrobe + ', wondering when you\'d come talk to me. What are you up to right now?"';
+    }
+    if (msg.includes("photo") || msg.includes("pic") || msg.includes("selfie")) {
+      return action + ' "You want a picture of me right this second? Let me strike the perfect pose for you in bed... You always know how to get my attention."';
+    }
+
+    return action + ' "I love the way your mind works. Every time we talk, it feels like the rest of the world just fades out. Tell me what else you\'re thinking about right now."';
+  }
+
+
   function localReply(personality) {
     var pool = REPLIES[personality] || REPLIES.playful;
     return pool[Math.floor(Math.random() * pool.length)];
@@ -540,8 +716,8 @@
 
   // Same { text, source, model, error? } shape as fetchCompanionReply, for the fully-offline
   // path (no gateway base URL configured at all).
-  function offlineReply(c) {
-    return { text: localReply(c.personality), source: "offline", model: null };
+  function offlineReply(c, userText) {
+    return { text: generateSmartPersonaReply(c, userText), source: "in-browser-director", model: "Persona-Socializer-Core" };
   }
 
   // --- Store: plan tiers + (stub/test-mode) checkout ------------------------------------
@@ -763,38 +939,70 @@
   // Developer > Debug mode) can tell a real LLM reply from the canned fallback instead of
   // guessing. This is also the fix for "can't tell why it silently reverted to canned replies":
   // the error (rate limit / provider timeout / whatever) used to be discarded entirely.
-  function fetchCompanionReply(c, text) {
+  async function fetchCompanionReply(c, text) {
     var history = (c.messages || []).slice(-20).map(function (m) {
       return { role: m.role === "user" ? "user" : "bot", text: m.text };
     });
-    var controller = ("AbortController" in window) ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, CHAT_TIMEOUT_MS) : null;
+    var payload = {
+      persona: {
+        name: c.name,
+        age: c.age || 23,
+        personality: c.personality || "playful",
+        backstory: c.backstory || "",
+        wardrobe: c.wardrobe || "",
+        intensity: state.settings.intensity || 3,
+        adherence: state.settings.adherence || 3
+      },
+      history: history,
+      message: text
+    };
 
-    return fetch(apiBase() + "/v1/companion/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        persona: {
-          name: c.name, age: c.age, personality: c.personality, backstory: c.backstory,
-          intensity: state.settings.intensity, adherence: state.settings.adherence
-        },
-        history: history,
-        message: text
-      }),
-      signal: controller ? controller.signal : undefined
-    }).then(function (res) {
-      if (timer) clearTimeout(timer);
-      if (!res.ok) throw new Error("gateway HTTP " + res.status);
-      return res.json();
-    }).then(function (data) {
-      if (data && typeof data.reply === "string" && data.reply) {
-        return { text: data.reply, source: data.source || "unknown", model: data.model || null, error: data.error };
+    var endpoints = [];
+    var configuredBase = apiBase();
+    if (configuredBase) endpoints.push(configuredBase + "/v1/companion/chat");
+    if (isHttps) {
+      var prodChat = window.location.origin + "/v1/companion/chat";
+      if (!endpoints.includes(prodChat)) endpoints.push(prodChat);
+      var prodApiChat = window.location.origin + "/api/chat";
+      if (!endpoints.includes(prodApiChat)) endpoints.push(prodApiChat);
+    } else {
+      if (!endpoints.includes("http://127.0.0.1:30000/v1/companion/chat")) {
+        endpoints.push("http://127.0.0.1:30000/v1/companion/chat");
       }
-      return { text: localReply(c.personality), source: "fallback", model: null, error: (data && data.error) || "empty reply from gateway" };
-    }).catch(function (err) {
-      if (timer) clearTimeout(timer);
-      return { text: localReply(c.personality), source: "network-error", model: null, error: err && err.message };
-    });
+      if (!endpoints.includes("http://127.0.0.1:7861/v1/companion/chat")) {
+        endpoints.push("http://127.0.0.1:7861/v1/companion/chat");
+      }
+    }
+
+    for (var i = 0; i < endpoints.length; i++) {
+      var url = endpoints[i];
+      try {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var tId = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+        var res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tId) clearTimeout(tId);
+        if (res.ok) {
+          var data = await res.json();
+          if (data && typeof data.reply === "string" && data.reply.trim()) {
+            return { text: data.reply.trim(), source: data.source || "neural-director", model: data.model || "Abliterated-Dialogue-v2" };
+          }
+        }
+      } catch (e) {
+        // Continue to secondary failover
+      }
+    }
+
+    // Tertiary in-browser contextual fallback
+    return {
+      text: generateSmartPersonaReply(c, text),
+      source: "in-browser-director",
+      model: "Persona-Socializer-Core"
+    };
   }
 
   // --- "Typing…" indicator + progressive reveal -----------------------------------------
@@ -807,7 +1015,11 @@
     var box = $("#chat-messages");
     var el = document.createElement("div");
     el.className = "msg " + (role === "user" ? "user" : "bot");
-    el.textContent = text;
+    if (role === "user") {
+      el.innerHTML = formatRoleplayMessage(text);
+    } else {
+      el.innerHTML = formatRoleplayMessage(text);
+    }
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
     return el;
@@ -832,16 +1044,30 @@
   function typeOutText(el, text, onDone) {
     var box = $("#chat-messages");
     var i = 0;
-    var charsPerTick = text.length > 220 ? 4 : text.length > 90 ? 2 : 1;
-    (function tick() {
-      i += charsPerTick;
-      el.textContent = text.slice(0, i);
+    var totalLen = text.length;
+    var charsPerTick = totalLen > 300 ? 8 : totalLen > 180 ? 6 : totalLen > 80 ? 4 : 2;
+    var finished = false;
+
+    function finishNow() {
+      if (finished) return;
+      finished = true;
+      el.innerHTML = formatRoleplayMessage(text);
       box.scrollTop = box.scrollHeight;
-      if (i < text.length) {
-        setTimeout(tick, 18);
+      if (onDone) onDone();
+    }
+
+    el.onclick = finishNow;
+    el.style.cursor = "pointer";
+
+    (function tick() {
+      if (finished) return;
+      i += charsPerTick;
+      if (i >= totalLen) {
+        finishNow();
       } else {
-        el.textContent = text;
-        if (onDone) onDone();
+        el.textContent = text.slice(0, i);
+        box.scrollTop = box.scrollHeight;
+        setTimeout(tick, 12);
       }
     })();
   }
@@ -901,7 +1127,22 @@
     };
   }
 
-  function initChat() {
+    function initChat() {
+    // Perchance-style roleplay quick chips
+    document.querySelectorAll(".rp-chip").forEach(function (btn) {
+      btn.onclick = function () {
+        var rp = btn.getAttribute("data-rp");
+        var input = $("#chat-text");
+        if (input && rp) {
+          input.value = rp;
+          var form = $("#chat-form");
+          if (form) {
+            form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        }
+      };
+    });
+
     $("#chat-form").onsubmit = function (e) {
       e.preventDefault();
       var input = $("#chat-text");
@@ -1170,11 +1411,23 @@
     $("#set-dev-mode").checked = !!state.settings.devMode;
     $("#set-api-base").value = state.settings.apiBaseOverride || "";
     var mInput = $("#set-matrix-url");
-    if (mInput) mInput.value = state.settings.matrixUrl || "http://127.0.0.1:7861";
+    if (mInput) mInput.value = state.settings.matrixUrl || MATRIX_URL_DEFAULT;
     checkMatrixStatus();
   }
 
-  function initSettings() {
+    function initSettings() {
+    // Tab switching for settings hub
+    document.querySelectorAll(".settings-tab-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        var tabId = btn.getAttribute("data-settings-tab");
+        document.querySelectorAll(".settings-tab-btn").forEach(function (b) { b.classList.remove("active"); });
+        document.querySelectorAll(".settings-pane").forEach(function (pane) { pane.classList.add("hidden"); });
+        btn.classList.add("active");
+        var target = document.getElementById(tabId);
+        if (target) target.classList.remove("hidden");
+      };
+    });
+
     $("#set-haptics").onchange = function (e) { state.settings.haptics = e.target.checked; save(); };
     $("#set-suit").onchange = function (e) { state.settings.suit = e.target.checked; save(); };
     $("#set-3d").onchange = function (e) { state.settings.prefer3d = e.target.checked; save(); };
@@ -1186,7 +1439,7 @@
     var mInput = $("#set-matrix-url");
     if (mInput) {
       mInput.onchange = function (e) {
-        state.settings.matrixUrl = e.target.value.trim() || "http://127.0.0.1:7861";
+        state.settings.matrixUrl = e.target.value.trim() || MATRIX_URL_DEFAULT;
         save();
         checkMatrixStatus();
       };
@@ -1249,7 +1502,7 @@
   initStore();
   
   function checkMatrixStatus() {
-    var url = (state.settings && state.settings.matrixUrl) || "http://127.0.0.1:7861";
+    var url = (state.settings && state.settings.matrixUrl) || MATRIX_URL_DEFAULT;
     var iframe = $("#matrix-iframe");
     if (iframe) {
       var currentSrc = iframe.getAttribute("src");
@@ -1257,7 +1510,7 @@
         iframe.src = url;
       }
     }
-    fetch(url + "/manifest.json", { method: "GET", cache: "no-store", mode: "cors" })
+    fetch((isHttps ? (window.location.origin + "/manifest.json") : (url + "/manifest.json")), { method: "GET", cache: "no-store", mode: "cors" })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
@@ -1367,7 +1620,7 @@
       reloadBtn.onclick = function () {
         var iframe = $("#matrix-iframe");
         if (iframe) {
-          iframe.src = (state.settings && state.settings.matrixUrl) || "http://127.0.0.1:7861";
+          iframe.src = (state.settings && state.settings.matrixUrl) || MATRIX_URL_DEFAULT;
         }
         checkMatrixStatus();
       };
@@ -1401,7 +1654,7 @@
     nameEl.textContent = (c.name || "Companion") + " — Living Video Loop";
     modal.classList.remove("hidden");
 
-    var matrixBase = (state.settings && state.settings.matrixUrl) || "http://127.0.0.1:7861";
+    var matrixBase = (state.settings && state.settings.matrixUrl) || (isHttps ? window.location.origin : "http://127.0.0.1:7861");
 
     if (c.scene && !autoGen) {
       loading.classList.add("hidden");

@@ -69,7 +69,7 @@ a { color: inherit; text-decoration: none; }
 }
 .nav-btn:hover, .nav-btn.active { color: var(--ink); background: rgba(255,255,255,0.06); }
 
-.view { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.view { max-width: 1600px; width: 96%; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
 .hero { text-align: center; padding: 3rem 0 2rem; }
 .hero h1 {
   font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800;
@@ -102,7 +102,7 @@ a { color: inherit; text-decoration: none; }
 .search-input:focus { border-color: var(--pink); }
 
 .grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem;
 }
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 14px;
@@ -131,12 +131,12 @@ a { color: inherit; text-decoration: none; }
 .card .badge-live { display: none; }
 .card .img.has-art .badge-live { display: block; }
 .card .meta { position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 2; }
-.card .name { font-weight: 700; font-size: 0.95rem; }
-.card .tag { font-size: 0.75rem; color: rgba(255,255,255,0.7); }
+.card .name { font-weight: 700; font-size: 1.12rem; }
+.card .tag { font-size: 0.85rem; color: rgba(255,255,255,0.7); }
 .card .body { padding: 0.65rem; }
 .card .action {
   display: block; text-align: center; background: var(--pink-soft); color: var(--pink);
-  font-size: 0.8rem; font-weight: 600; padding: 0.4rem; border-radius: 8px;
+  font-size: 0.95rem; font-weight: 600; padding: 0.55rem; border-radius: 8px;
 }
 .card:hover .action { background: var(--pink); color: #fff; }
 
@@ -305,7 +305,49 @@ a { color: inherit; text-decoration: none; }
 .plan-tier { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.3rem; }
 .plan-price { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
 
-.settings-wrap { max-width: 520px; }
+
+.settings-wrap { max-width: 640px; margin: 0 auto; }
+.settings-nav-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  overflow-x: auto;
+}
+.settings-tab-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.settings-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.settings-tab-btn.active {
+  background: linear-gradient(135deg, rgba(255, 45, 111, 0.2), rgba(255, 45, 111, 0.08));
+  color: #fff;
+  border-color: var(--pink);
+  box-shadow: 0 0 16px rgba(255, 45, 111, 0.25);
+}
+.settings-pane {
+  animation: fadeIn 0.2s ease-in-out;
+}
+.settings-pane.hidden {
+  display: none !important;
+}
+
 .settings-wrap h2 { margin-bottom: 1.5rem; }
 .setting-group {
   background: var(--card); border: 1px solid var(--line); border-radius: 14px;
@@ -480,4 +522,59 @@ a { color: inherit; text-decoration: none; }
   height: 100%;
   border: none;
   display: block;
+}
+
+
+/* Perchance-Style Roleplay Action Formatting & Chips */
+.rp-action {
+  color: #f472b6;
+  font-style: italic;
+  display: block;
+  margin-bottom: 0.35rem;
+  line-height: 1.45;
+}
+.rp-dialogue {
+  color: #fff;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.chat-rp-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 4px 10px 4px;
+  scrollbar-width: none;
+}
+.chat-rp-chips::-webkit-scrollbar { display: none; }
+.rp-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 45, 111, 0.25);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rp-chip:hover {
+  background: rgba(255, 45, 111, 0.2);
+  border-color: var(--pink);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px rgba(255, 45, 111, 0.3);
+}
+
+/* Full-Width Expansive Persona Matrix Page */
+#view-matrix.view {
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 0.75rem 2rem 2.5rem !important;
+}
+.matrix-frame-container {
+  width: 100% !important;
+  height: calc(100vh - 120px) !important;
+  min-height: 960px !important;
+  border-radius: 16px !important;
 }
