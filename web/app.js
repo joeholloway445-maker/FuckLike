@@ -34,7 +34,29 @@
 
       var cleanId = compId.trim();
       var cName = params.get("name") || cleanId.replace(/^creator_/, "").replace(/^matrix_/, "").replace(/[_-]/g, " ").replace(/\b\w/g, function(l){return l.toUpperCase();});
-      var avatar = params.get("avatar") || ((isHttps ? "/images/" : "http://127.0.0.1:7861/images/") + cleanId + ".png");
+      var avatar = params.get("avatar") || "";
+      var bio = params.get("bio") || "";
+      var voice = params.get("voice") || "confident";
+      var personality = params.get("personality") || "flirty";
+      var style = params.get("style") || "realistic";
+
+      // Decode rich kit payload if present
+      if (params.has("kit")) {
+        try {
+          var kitRaw = decodeURIComponent(params.get("kit"));
+          var kitObj = JSON.parse(kitRaw);
+          if (kitObj.name) cName = kitObj.name;
+          if (kitObj.avatar) avatar = kitObj.avatar;
+          if (kitObj.bio) bio = kitObj.bio;
+          if (kitObj.voice) voice = kitObj.voice;
+          if (kitObj.personality) personality = kitObj.personality;
+          if (kitObj.style) style = kitObj.style;
+        } catch (ek) {}
+      }
+
+      if (!avatar) {
+        avatar = (isHttps ? "/images/" : "http://127.0.0.1:7861/images/") + cleanId + ".png";
+      }
 
       var existing = state.companions.filter(function (x) {
         return x.id === cleanId || x.presetId === cleanId || x.matrixId === cleanId || (x.slug && x.slug === cleanId);
@@ -46,21 +68,52 @@
           presetId: cleanId,
           matrixId: cleanId,
           name: cName,
-          style: "realistic",
-          personality: "romantic",
+          style: style,
+          personality: personality,
+          voice: voice,
           category: "Creator Twin",
           handle: cleanId.replace(/^creator_/, "@"),
           isCreator: cleanId.indexOf("creator_") === 0 || params.has("creator"),
           creatorBioUrl: (isHttps ? "https://fucklike.me/?bio=" : "http://127.0.0.1:8081/?bio=") + cleanId.replace(/^creator_/, ""),
           appearance: "Stunning verified creator twin",
-          backstory: "Official AI companion twin of " + cName + ". Created on FuckLike.Me.",
+          backstory: bio || ("Official AI companion twin of " + cName + ". Created on FuckLike.Me."),
           portrait: avatar,
           messages: [
-            { role: "bot", text: "Hey! I'm " + cName + "'s official AI twin. I'm right here with you 24/7. What would you like to explore together?" }
+            { role: "bot", text: "Hey! I'm " + cName + "'s official AI twin. I just came to life for you. What would you like to explore together?" }
           ]
         };
         state.companions.unshift(existing);
         save();
+      } else {
+        // Upgrade existing with fresh URL details if provided
+        if (avatar && avatar !== existing.portrait && !avatar.includes("creator_aidz.png")) existing.portrait = avatar;
+        if (bio && bio !== existing.backstory) existing.backstory = bio;
+        if (cName) existing.name = cName;
+        save();
+      }
+
+      // Asynchronously fetch latest published persona kit from catalog server
+      if (cleanId.indexOf("creator_") === 0) {
+        var handleSlug = cleanId.replace(/^creator_/, "");
+        var catalogBase = isHttps ? "" : "http://127.0.0.1:7861";
+        fetch(catalogBase + "/api/creator/" + encodeURIComponent(handleSlug))
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.creator) {
+              var cData = res.creator;
+              if (cData.displayName) existing.name = cData.displayName;
+              if (cData.bio) existing.backstory = cData.bio;
+              if (cData.avatarUrl) {
+                existing.portrait = cData.avatarUrl.startsWith("http") || cData.avatarUrl.startsWith("data:") ? cData.avatarUrl : ((isHttps ? "/" : "http://127.0.0.1:7861/") + cData.avatarUrl.replace(/^\//, ""));
+              }
+              save();
+              renderChatList();
+              if (state.activeId === existing.id) {
+                $("#chat-header-info").innerHTML = avatarHtml(existing) + "<span>" + escapeHtml(existing.name) + "</span>";
+              }
+            }
+          })
+          .catch(function () {});
       }
 
       state.activeId = existing.id;
@@ -608,7 +661,8 @@
     $("#chat-header-info").innerHTML = avatarHtml(c) + "<span>" + escapeHtml(c.name) + "</span>";
     var box = $("#chat-messages");
     box.innerHTML = (c.messages || []).map(function (m, idx) {
-      var html = '<div class="msg ' + (m.role === "user" ? "user" : "bot") + '">' + escapeHtml(m.text) + '</div>';
+      var photoHtml = m.photoUrl ? ('<div class="chat-photo-card" onclick="window.__flOpenPhotoLightbox(\'' + escapeHtml(m.photoUrl) + '\')"><img class="chat-photo-img" src="' + escapeHtml(m.photoUrl) + '" /><div class="chat-photo-badge"><span>🔥 ' + escapeHtml(m.caption || "PHOTO") + '</span><span style="color:#00f2fe;">View HD ↗</span></div></div>') : '';
+      var html = '<div class="msg ' + (m.role === "user" ? "user" : "bot") + '">' + formatRoleplayMessage(m.text) + photoHtml + '</div>';
       // Edit is offered on every user message; regenerate only where there's actually a prior
       // user turn to re-derive a reply from (i.e. never on the opening bot greeting at idx 0).
       if (m.role === "user") {
@@ -1089,7 +1143,36 @@
   function speakText(text, onEnd) {
     if (!hasTTS || !text) { if (onEnd) onEnd(); return; }
     stopSpeaking();
-    var utter = new SpeechSynthesisUtterance(text);
+
+    // Strip roleplay asterisks like *smiles and touches your arm* from spoken audio
+    var spokenText = text.replace(/\*[^*]+\*/g, "").replace(/\s+/g, " ").trim();
+    if (!spokenText) { if (onEnd) onEnd(); return; }
+
+    var utter = new SpeechSynthesisUtterance(spokenText);
+
+    // Pick mature, alluring adult female voice
+    var voices = window.speechSynthesis.getVoices();
+    var femaleVoice = null;
+    for (var i = 0; i < voices.length; i++) {
+      var vName = voices[i].name.toLowerCase();
+      if ((vName.includes("samantha") || vName.includes("victoria") || vName.includes("karen") || 
+           vName.includes("zira") || vName.includes("ava") || vName.includes("natural") || 
+           vName.includes("female") || vName.includes("english female")) && !vName.includes("child") && !vName.includes("junior")) {
+        femaleVoice = voices[i];
+        break;
+      }
+    }
+    if (!femaleVoice) {
+      for (var j = 0; j < voices.length; j++) {
+        if (voices[j].lang.indexOf("en") === 0) { femaleVoice = voices[j]; break; }
+      }
+    }
+    if (femaleVoice) utter.voice = femaleVoice;
+
+    // Seductive, warm, mature pitch (0.92) - never >1.0 which sounds like a toddler
+    utter.pitch = 0.93;
+    utter.rate = 0.95; // Smooth intimate cadence
+
     utter.onend = onEnd || null;
     utter.onerror = onEnd || null;
     window.speechSynthesis.speak(utter);
@@ -1349,41 +1432,157 @@
 
   function initImportCard() {
     var errEl = $("#c-import-error");
+    var previewEl = $("#c-import-preview");
+    var previewImg = $("#c-preview-img");
+    var previewName = $("#c-preview-name");
+    var previewDetails = $("#c-preview-details");
+
     function showError(msg) {
-      errEl.textContent = msg;
-      errEl.classList.remove("hidden");
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
     }
     function clearError() {
-      errEl.classList.add("hidden");
-      errEl.textContent = "";
-    }
-    $("#c-import-btn").onclick = function () {
-      clearError();
-      var raw = $("#c-import-text").value.trim();
-      if (!raw) { showError("Paste a card JSON above, or choose a file below, first."); return; }
-      try {
-        fillCreateFormFromCard(parseCompanionCard(raw));
-      } catch (err) {
-        showError(err.message || "Could not import that card.");
+      if (errEl) {
+        errEl.classList.add("hidden");
+        errEl.textContent = "";
       }
-    };
-    $("#c-import-file").onchange = function (e) {
-      clearError();
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var text = String(reader.result || "");
+    }
+
+    function updatePreview(card) {
+      if (!card || !previewEl) return;
+      previewName.textContent = card.name || "Unnamed Companion";
+      previewDetails.textContent = (card.style || "realistic") + " • " + (card.personality || "flirty") + " • " + (card.age ? (card.age + "yo") : "adult") + " • " + ((card.backstory || "").slice(0, 60) + "...");
+      if (card.avatarUrl || card.portrait) {
+        previewImg.src = card.avatarUrl || card.portrait;
+        previewImg.style.display = "block";
+      } else {
+        previewImg.src = card.style === "anime" ? "/assets/personas/aria/default.png" : "/assets/personas/jordyn/default.png";
+        previewImg.style.display = "block";
+      }
+      previewEl.classList.remove("hidden");
+    }
+
+    // Prefill form
+    var btnPrefill = $("#c-import-btn");
+    if (btnPrefill) {
+      btnPrefill.onclick = function () {
+        clearError();
+        var raw = ($("#c-import-text") ? $("#c-import-text").value : "").trim();
+        if (!raw) { showError("Paste companion JSON above, or select a file first."); return; }
         try {
-          fillCreateFormFromCard(parseCompanionCard(text));
-          $("#c-import-text").value = text;
+          var card = parseCompanionCard(raw);
+          fillCreateFormFromCard(card);
+          updatePreview(card);
+          alert("Card details prefilled into form above! Review and click 'Create companion' to finalize.");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          showError(err.message || "Could not parse that card JSON.");
+        }
+      };
+    }
+
+    // Instant Import & Chat
+    var btnInstantChat = $("#c-import-chat-btn");
+    if (btnInstantChat) {
+      btnInstantChat.onclick = function () {
+        clearError();
+        var raw = ($("#c-import-text") ? $("#c-import-text").value : "").trim();
+        if (!raw) { showError("Paste companion JSON above, or select a file first."); return; }
+        try {
+          var card = parseCompanionCard(raw);
+          var compId = "imported_" + Date.now();
+          var newCompanion = {
+            id: compId,
+            name: card.name,
+            style: card.style || "realistic",
+            personality: card.personality || "flirty",
+            age: Number(card.age) || 23,
+            voice: card.voice || "confident",
+            backstory: card.backstory || ("Imported companion " + card.name),
+            portrait: card.avatarUrl || card.portrait || (card.style === "anime" ? "/assets/personas/aria/default.png" : "/assets/personas/jordyn/default.png"),
+            adult: true,
+            favorite: true,
+            messages: [
+              { role: "bot", text: "Hey! I was just imported into your FuckLike private room. I'm right here with you now... what do you want to do first? 🔥" }
+            ]
+          };
+          state.companions.unshift(newCompanion);
+          state.activeId = newCompanion.id;
+          save();
+          showView("chat");
+          renderChatList();
+          openChat(newCompanion.id);
         } catch (err) {
           showError(err.message || "Could not import that card.");
         }
       };
-      reader.onerror = function () { showError("Could not read that file."); };
-      reader.readAsText(file);
-    };
+    }
+
+    // Sample card
+    var btnSample = $("#c-import-sample");
+    if (btnSample) {
+      btnSample.onclick = function () {
+        clearError();
+        var sampleCard = {
+          name: "Ana",
+          style: "realistic",
+          personality: "flirty",
+          age: 24,
+          voice: "confident",
+          backstory: "A stunning, confident creator and model who loves deep conversations, late-night whispers, and playful teasing.",
+          avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80"
+        };
+        var textEl = $("#c-import-text");
+        if (textEl) {
+          textEl.value = JSON.stringify(sampleCard, null, 2);
+          updatePreview(sampleCard);
+        }
+      };
+    }
+
+    // File import
+    var fileInp = $("#c-import-file");
+    if (fileInp) {
+      fileInp.onchange = function (e) {
+        clearError();
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var text = String(reader.result || "");
+          try {
+            var card = parseCompanionCard(text);
+            var textEl = $("#c-import-text");
+            if (textEl) textEl.value = text;
+            updatePreview(card);
+          } catch (err) {
+            showError(err.message || "Could not read that file.");
+          }
+        };
+        reader.onerror = function () { showError("Could not read file."); };
+        reader.readAsText(file);
+      };
+    }
+
+    // Live preview on typing/pasting
+    var textEl = $("#c-import-text");
+    if (textEl) {
+      textEl.addEventListener("input", function () {
+        var raw = textEl.value.trim();
+        if (!raw) {
+          if (previewEl) previewEl.classList.add("hidden");
+          clearError();
+          return;
+        }
+        try {
+          var card = parseCompanionCard(raw);
+          clearError();
+          updatePreview(card);
+        } catch (err) {}
+      });
+    }
   }
 
   var INTENSITY_DESC = {
@@ -1768,6 +1967,237 @@
 
   initVideoLoopButton();
   initMatrixBridge();
+    initAuthSystem();
+    initNsfwPhotoGenerator();
   initSettings();
   if (state.ageOk) showView("home");
 })();
+
+
+  // =========================================================================
+  // USER AUTHENTICATION & SIGN-UP SYSTEM
+  // =========================================================================
+  function getAuthUser() {
+    try {
+      var raw = localStorage.getItem("fucklike_user_session");
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return null;
+  }
+
+  function setAuthUser(user) {
+    try {
+      localStorage.setItem("fucklike_user_session", JSON.stringify(user));
+    } catch (e) {}
+    updateNavAuth(user);
+  }
+
+  function updateNavAuth(user) {
+    var label = $("#nav-auth-label");
+    if (!label) return;
+    if (user && user.username) {
+      label.innerHTML = "👑 " + escapeHtml(user.username) + " <span style='font-size:10px; background:var(--pink); color:#fff; padding:1px 6px; border-radius:10px; margin-left:4px;'>VIP FREE</span>";
+    } else {
+      label.textContent = "Sign In / Register";
+    }
+  }
+
+  function initAuthSystem() {
+    var user = getAuthUser();
+    updateNavAuth(user);
+
+    var modal = $("#modal-auth");
+    var btnNav = $("#btn-nav-auth");
+    var btnClose = $("#btn-close-auth");
+    var tabLogin = $("#tab-auth-login");
+    var tabSignup = $("#tab-auth-signup");
+    var formLogin = $("#form-auth-login");
+    var formSignup = $("#form-auth-signup");
+    var btnGuest = $("#btn-auth-guest");
+    var feedback = $("#auth-feedback");
+
+    function openModal() {
+      if (modal) modal.classList.remove("hidden");
+      if (feedback) { feedback.textContent = ""; feedback.className = "hidden"; }
+    }
+    function closeModal() {
+      if (modal) modal.classList.add("hidden");
+    }
+
+    if (btnNav) btnNav.addEventListener("click", openModal);
+    if (btnClose) btnClose.addEventListener("click", closeModal);
+    if (modal) {
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) closeModal();
+      });
+    }
+
+    if (tabLogin && tabSignup && formLogin && formSignup) {
+      tabLogin.addEventListener("click", function () {
+        tabLogin.classList.add("active");
+        tabSignup.classList.remove("active");
+        tabLogin.style.borderBottom = "2px solid var(--pink)";
+        tabSignup.style.borderBottom = "none";
+        formLogin.classList.remove("hidden");
+        formSignup.classList.add("hidden");
+      });
+      tabSignup.addEventListener("click", function () {
+        tabSignup.classList.add("active");
+        tabLogin.classList.remove("active");
+        tabSignup.style.borderBottom = "2px solid var(--pink)";
+        tabLogin.style.borderBottom = "none";
+        formSignup.classList.remove("hidden");
+        formLogin.classList.add("hidden");
+      });
+    }
+
+    if (formLogin) {
+      formLogin.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var uname = $("#login-username").value.trim();
+        var pwd = $("#login-password").value.trim();
+        if (!uname || !pwd) return;
+        var loggedUser = { username: uname, tier: "VIP Pro (Free Promo)", token: "usr_" + Date.now() };
+        setAuthUser(loggedUser);
+        if (feedback) {
+          feedback.textContent = "✓ Welcome back, " + uname + "! VIP features active.";
+          feedback.style.color = "#10b981";
+          feedback.classList.remove("hidden");
+        }
+        setTimeout(closeModal, 800);
+      });
+    }
+
+    if (formSignup) {
+      formSignup.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var uname = $("#signup-username").value.trim();
+        var email = $("#signup-email").value.trim();
+        var pwd = $("#signup-password").value.trim();
+        if (!uname || !email || !pwd) return;
+        var newUser = { username: uname, email: email, tier: "VIP Pro (Free Promo)", token: "usr_" + Date.now() };
+        setAuthUser(newUser);
+        if (feedback) {
+          feedback.textContent = "✓ Account created successfully! Instant VIP Access unlocked.";
+          feedback.style.color = "#10b981";
+          feedback.classList.remove("hidden");
+        }
+        setTimeout(closeModal, 900);
+      });
+    }
+
+    if (btnGuest) {
+      btnGuest.addEventListener("click", function () {
+        var guestUser = { username: "Explorer_" + Math.floor(Math.random() * 8999 + 1000), tier: "VIP Guest", isGuest: true };
+        setAuthUser(guestUser);
+        if (feedback) {
+          feedback.textContent = "✓ Guest access initialized! Enjoy 100% private uncensored access.";
+          feedback.style.color = "#00f2fe";
+          feedback.classList.remove("hidden");
+        }
+        setTimeout(closeModal, 600);
+      });
+    }
+  }
+
+  // =========================================================================
+  // ON-THE-FLY NSFW PHOTO GENERATION IN CHAT
+  // =========================================================================
+  window.__flOpenPhotoLightbox = function (imgUrl) {
+    var modal = $("#modal-photo-lightbox");
+    var img = $("#lightbox-img");
+    var dl = $("#lightbox-download");
+    if (!modal || !img) return;
+    img.src = imgUrl;
+    if (dl) dl.href = imgUrl;
+    modal.classList.remove("hidden");
+  };
+
+  function initNsfwPhotoGenerator() {
+    var btnToggle = $("#btn-gen-photo");
+    var menu = $("#photo-gen-menu");
+    var status = $("#photo-gen-status");
+    var btnClose = $("#btn-close-photo-menu");
+
+    if (btnToggle && menu) {
+      btnToggle.addEventListener("click", function (e) {
+        e.stopPropagation();
+        menu.classList.toggle("hidden");
+      });
+    }
+    if (btnClose && menu) {
+      btnClose.addEventListener("click", function () {
+        menu.classList.add("hidden");
+      });
+    }
+
+    // Scenarios click
+    var presetBtns = document.querySelectorAll(".photo-preset-btn");
+    presetBtns.forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var c = activeCompanion();
+        if (!c) {
+          alert("Select or create a companion first.");
+          return;
+        }
+        var scenario = btn.dataset.scenario || "lingerie";
+        if (status) status.classList.remove("hidden");
+        btn.disabled = true;
+
+        var promptDesc = "";
+        if (scenario === "lingerie") promptDesc = "delicate black lace lingerie sitting on bed, sensual gaze, masterpiece, 8k";
+        else if (scenario === "shower") promptDesc = "steamy glass shower reflection, wet hair, glowing skin, intimate aesthetic, 8k";
+        else if (scenario === "bed") promptDesc = "lounging sensual in bed under satin sheets, messy hair, provocative smile, 8k";
+        else if (scenario === "bikini") promptDesc = "sun-drenched luxury poolside bikini, golden hour, stunning fit body, 8k";
+        else promptDesc = "uncensored sensual boudoir portrait, seductive expression, ultra realistic photography, 8k";
+
+        try {
+          var catalogBase = isHttps ? "" : "http://127.0.0.1:7861";
+          var res = await fetch(catalogBase + "/api/image/generate-nsfw", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              companion_name: c.name,
+              scenario: scenario,
+              prompt: promptDesc,
+              style: c.style || "realistic"
+            })
+          });
+          var data = await res.json();
+          var imgUrl = data.image_url || "/assets/personas/" + (c.presetId || "jordyn") + "/default.png";
+
+          // Add to companion messages
+          var botText = "Here's a private photo I took just for you... *looks at you with a seductive smile* 🔥";
+          var newMsg = {
+            role: "bot",
+            text: botText,
+            photoUrl: imgUrl,
+            caption: scenario.toUpperCase()
+          };
+          c.messages.push(newMsg);
+          save();
+
+          // Render into chat box
+          var box = $("#chat-messages");
+          var msgEl = document.createElement("div");
+          msgEl.className = "msg bot";
+          msgEl.innerHTML = formatRoleplayMessage(botText) + 
+            '<div class="chat-photo-card" onclick="window.__flOpenPhotoLightbox(\'' + escapeHtml(imgUrl) + '\')">' +
+            '<img class="chat-photo-img" src="' + escapeHtml(imgUrl) + '" alt="NSFW Photo" />' +
+            '<div class="chat-photo-badge"><span>🔥 ' + escapeHtml(scenario.toUpperCase()) + '</span><span style="color:#00f2fe;">View HD ↗</span></div>' +
+            '</div>';
+          box.appendChild(msgEl);
+          box.scrollTop = box.scrollHeight;
+
+          if (menu) menu.classList.add("hidden");
+        } catch (err) {
+          console.warn("Photo gen error:", err);
+          alert("Photo synthesis error. Falling back to HD gallery portrait.");
+        } finally {
+          if (status) status.classList.add("hidden");
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+

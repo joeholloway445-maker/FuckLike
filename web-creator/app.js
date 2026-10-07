@@ -568,7 +568,7 @@
       });
     }
 
-    // Voice testing
+    // Voice testing (Adult, mature, alluring tone fix)
     const btnTestVoice = $("#btn-test-voice");
     if (btnTestVoice) {
       btnTestVoice.addEventListener("click", () => {
@@ -576,10 +576,18 @@
         const testText = `Hey there, this is ${state.displayName}. Welcome to my persona kit. I can't wait to chat with you on FuckLike!`;
         if ('speechSynthesis' in window) {
           const utter = new SpeechSynthesisUtterance(testText);
-          utter.rate = 1.0;
-          utter.pitch = voiceName.includes("Ava") ? 1.05 : voiceName.includes("Nova") ? 1.15 : 0.95;
+          const voices = window.speechSynthesis.getVoices();
+          const femaleVoice = voices.find(v => {
+            const n = v.name.toLowerCase();
+            return (n.includes("samantha") || n.includes("victoria") || n.includes("karen") || 
+                    n.includes("zira") || n.includes("ava") || n.includes("natural") || 
+                    n.includes("female") || n.includes("english female")) && !n.includes("child") && !n.includes("junior");
+          }) || voices.find(v => v.lang.startsWith("en")) || voices[0];
+          if (femaleVoice) utter.voice = femaleVoice;
+          utter.rate = 0.95; // Relaxed intimate cadence
+          utter.pitch = 0.93; // Warm, mature, adult tone - never high pitch / toddler
           window.speechSynthesis.speak(utter);
-          showToast(`Playing voice preview for ${voiceName.split('-')[2] || 'selected voice'}...`, "info");
+          showToast(`Playing mature voice preview for ${state.displayName}...`, "info");
         } else {
           showToast("Speech synthesis not supported in this browser.", "info");
         }
@@ -640,12 +648,24 @@
       });
     }
 
-    // Open Test Chat on FuckLike.Ai
+    // Open Test Chat on FuckLike.Ai with 100% Persona Carry-Over
     const btnOpenChat = $("#btn-open-chat-test");
     if (btnOpenChat) {
       btnOpenChat.addEventListener("click", () => {
         publishPersonaKit().then(() => {
-          const chatUrl = `${CONSUMER_APP_URL}/?companion=creator_${state.handle}&name=${encodeURIComponent(state.displayName)}`;
+          const kitData = {
+            handle: state.handle,
+            name: state.displayName,
+            bio: state.bio,
+            avatar: state.avatarUrl,
+            voice: state.voiceProfile || $("#sel-voice-profile")?.value || "Ava",
+            personality: state.personality || "flirty",
+            style: state.style || "realistic",
+            category: state.category || "Creator Twin",
+            accentColor: state.accentColor || "#ff2d6f"
+          };
+          const encodedKit = encodeURIComponent(JSON.stringify(kitData));
+          const chatUrl = `${CONSUMER_APP_URL}/?companion=creator_${state.handle}&name=${encodeURIComponent(state.displayName)}&avatar=${encodeURIComponent(state.avatarUrl || '')}&bio=${encodeURIComponent(state.bio || '')}&voice=${encodeURIComponent(kitData.voice)}&kit=${encodedKit}`;
           window.open(chatUrl, "_blank");
         });
       });

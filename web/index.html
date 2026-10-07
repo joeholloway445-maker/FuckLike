@@ -37,6 +37,7 @@
           <button data-view="store" class="nav-btn">Store</button>
           <button data-view="settings" class="nav-btn">Settings</button>
           <a href="http://127.0.0.1:8081" target="_blank" class="nav-btn nav-btn-creator" style="background:rgba(255,45,111,0.15);border:1px solid rgba(255,45,111,0.4);color:var(--pink);font-weight:700;">👑 Creators (FuckLike.Me) ↗</a>
+          <button type="button" id="btn-nav-auth" class="nav-btn nav-btn-auth" style="background: linear-gradient(135deg, rgba(255,45,111,0.25), rgba(168,85,247,0.25)); border: 1px solid rgba(255,45,111,0.5); color: #fff; font-weight:700; margin-left: 6px;">👤 <span id="nav-auth-label">Sign In / Register</span></button>
         </div>
       </nav>
 
@@ -177,15 +178,48 @@
             </label>
             <button type="submit" class="btn btn-primary full">Create companion</button>
           </form>
-          <div class="import-card">
-            <h3>Import a companion card</h3>
-            <p class="muted">Paste FuckLike companion-card JSON (or choose a file) to prefill the form above for review — nothing is created until you submit it.</p>
-            <input type="file" id="c-import-file" accept="application/json,.json" />
-            <textarea id="c-import-text" rows="3" placeholder='Paste card JSON here, e.g. {"formatVersion":1,"name":"..."}'></textarea>
-            <button type="button" id="c-import-btn" class="btn btn-secondary">Import into form</button>
-            <p id="c-import-error" class="import-error hidden"></p>
+          <div class="import-card" style="border: 1px solid rgba(255, 45, 111, 0.4); background: rgba(15, 23, 42, 0.7); padding: 1.4rem; border-radius: 14px; margin-top: 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+              <h3 style="margin:0; font-size: 1.15rem; color: #fff; display:flex; align-items:center; gap: 8px;">
+                📥 Import Companion Card
+              </h3>
+              <span style="font-size: 0.75rem; background: rgba(255, 45, 111, 0.2); color: var(--pink); border: 1px solid rgba(255, 45, 111, 0.4); padding: 3px 10px; border-radius: 12px; font-weight:800;">Instant or Customize</span>
+            </div>
+            <p class="muted" style="font-size: 0.88rem; margin-bottom: 1rem;">
+              Drop a companion card JSON file or paste card code. You can start chatting immediately with 1-click, or prefill the form above to customize her.
+            </p>
+            
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+              <label class="btn btn-secondary btn-sm" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;">
+                📁 Choose Card File (.json)
+                <input type="file" id="c-import-file" accept="application/json,.json" style="display: none;" />
+              </label>
+              <button type="button" id="c-import-sample" class="btn btn-ghost btn-sm" style="font-size: 0.8rem;">
+                📋 Load Sample Companion
+              </button>
+            </div>
+
+            <textarea id="c-import-text" rows="3" placeholder='Paste companion card JSON here, e.g. {"name":"Ana","style":"realistic","personality":"flirty","backstory":"..."}' style="width: 100%; border-radius: 8px; font-family: monospace; font-size: 0.82rem; padding: 0.75rem; background: rgba(0,0,0,0.4); border: 1px solid var(--line); color:#fff;"></textarea>
+
+            <!-- Card Live Preview Container -->
+            <div id="c-import-preview" class="hidden" style="margin: 0.75rem 0; padding: 0.85rem; background: rgba(255, 45, 111, 0.08); border: 1px solid rgba(255, 45, 111, 0.3); border-radius: 10px; display: flex; align-items: center; gap: 14px;">
+              <img id="c-preview-img" src="" style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink);" onerror="this.style.display='none'" />
+              <div style="flex: 1;">
+                <div id="c-preview-name" style="font-weight: 800; color: #fff; font-size: 1rem;"></div>
+                <div id="c-preview-details" style="font-size: 0.82rem; color: var(--muted);"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap;">
+              <button type="button" id="c-import-chat-btn" class="btn btn-primary" style="flex: 1; min-width: 180px; padding: 10px 16px; font-weight:800;">
+                ✨ Instant Import &amp; Chat Now
+              </button>
+              <button type="button" id="c-import-btn" class="btn btn-secondary" style="flex: 1; min-width: 180px; padding: 10px 16px;">
+                📝 Prefill Form to Customize
+              </button>
+            </div>
+            <p id="c-import-error" class="import-error hidden" style="color: #ef4444; margin-top: 0.5rem; font-size: 0.85rem; font-weight:600;"></p>
           </div>
-        </div>
       </section>
 
       <section id="view-chat" class="view hidden">
@@ -217,7 +251,27 @@
             <button type="button" class="rp-chip" data-rp="Strike a pose for me in your room.">📸 "Strike a pose"</button>
           </div>
 
+          <!-- NSFW Photo Generator Floating Scenario Selector -->
+          <div id="photo-gen-menu" class="hidden" style="background: rgba(15, 23, 42, 0.98); border: 1px solid rgba(255, 45, 111, 0.4); border-radius: 12px; padding: 12px; margin-bottom: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); backdrop-filter: blur(12px);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+              <span style="font-size: 12px; font-weight:800; color:var(--pink); text-transform:uppercase; letter-spacing:0.05em;">🔥 Instant NSFW Photo Generator</span>
+              <button type="button" id="btn-close-photo-menu" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px;">✕</button>
+            </div>
+            <p style="font-size:11.5px; color:var(--muted); margin:0 0 8px;">Free promotional generation — choose a scenario for on-the-fly photo synthesis:</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm photo-preset-btn" data-scenario="lingerie" style="font-size:12px; padding:6px 10px;">🔥 Silk Lingerie</button>
+              <button type="button" class="btn btn-secondary btn-sm photo-preset-btn" data-scenario="shower" style="font-size:12px; padding:6px 10px;">🚿 Steamy Shower</button>
+              <button type="button" class="btn btn-secondary btn-sm photo-preset-btn" data-scenario="bed" style="font-size:12px; padding:6px 10px;">🛏️ In Bed Sensual</button>
+              <button type="button" class="btn btn-secondary btn-sm photo-preset-btn" data-scenario="bikini" style="font-size:12px; padding:6px 10px;">👙 Beach Bikini</button>
+              <button type="button" class="btn btn-secondary btn-sm photo-preset-btn" data-scenario="boudoir" style="font-size:12px; padding:6px 10px;">💋 Boudoir Uncensored</button>
+            </div>
+            <div id="photo-gen-status" class="hidden" style="margin-top:8px; font-size:12px; color:#00f2fe; display:flex; align-items:center; gap:8px;">
+              <span>⚡ Generating photo via Hardware Neural Accelerator... (~1s)</span>
+            </div>
+          </div>
+
           <form id="chat-form" class="chat-input">
+              <button type="button" id="btn-gen-photo" class="btn btn-ghost" title="Generate Private Photo / NSFW Image" style="color:var(--pink); font-size:1.15rem; padding: 0 10px; font-weight:bold;">🔥</button>
               <button type="button" id="btn-mic" class="btn btn-ghost btn-mic" disabled title="Voice input">&#127908;</button>
               <input type="text" id="chat-text" placeholder="Say something..." autocomplete="off" disabled />
               <button type="submit" class="btn btn-primary" disabled>Send</button>
@@ -663,6 +717,81 @@
             <button id="fl-btn-download-video" class="btn btn-ghost btn-sm" onclick="window.__flDownloadVideo()">⬇ Download MP4</button>
             <button id="fl-btn-use-avatar" class="btn btn-primary btn-sm" onclick="window.__flApplyVideoAvatar()">✨ Set as Living Avatar</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- AUTHENTICATION & ACCOUNT MODAL             -->
+    <!-- ========================================== -->
+    <div id="modal-auth" class="modal-backdrop hidden" style="position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:16px;">
+      <div class="modal-box" style="background: linear-gradient(180deg, #131722 0%, #0a0d14 100%); border: 1px solid rgba(255,45,111,0.4); border-radius: 16px; width: 100%; max-width: 440px; padding: 24px; box-shadow: 0 16px 48px rgba(0,0,0,0.8);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size: 24px;">👑</span>
+            <h3 style="margin:0; font-size: 1.25rem; font-weight:800; color:#fff;">Fuck<span style="color:var(--pink);">Like</span> Account</h3>
+          </div>
+          <button type="button" id="btn-close-auth" style="background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
+          <button type="button" id="tab-auth-login" class="btn btn-ghost btn-sm active" style="flex:1; border-bottom: 2px solid var(--pink); border-radius:0; font-weight:700;">Sign In</button>
+          <button type="button" id="tab-auth-signup" class="btn btn-ghost btn-sm" style="flex:1; border-radius:0; font-weight:700;">Create Account</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-auth-login">
+          <label style="display:block; margin-bottom:12px; font-size:13px; color:var(--muted);">
+            Username or Email
+            <input type="text" id="login-username" required style="width:100%; padding:10px; margin-top:4px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:#fff;" placeholder="yourname or email" />
+          </label>
+          <label style="display:block; margin-bottom:16px; font-size:13px; color:var(--muted);">
+            Password
+            <input type="password" id="login-password" required style="width:100%; padding:10px; margin-top:4px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:#fff;" placeholder="••••••••" />
+          </label>
+          <button type="submit" class="btn btn-primary full" style="padding:12px; font-weight:800;">Sign In to FuckLike</button>
+        </form>
+
+        <!-- SIGN UP FORM -->
+        <form id="form-auth-signup" class="hidden">
+          <label style="display:block; margin-bottom:12px; font-size:13px; color:var(--muted);">
+            Choose Username
+            <input type="text" id="signup-username" required style="width:100%; padding:10px; margin-top:4px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:#fff;" placeholder="e.g. shadow_rider" />
+          </label>
+          <label style="display:block; margin-bottom:12px; font-size:13px; color:var(--muted);">
+            Email Address
+            <input type="email" id="signup-email" required style="width:100%; padding:10px; margin-top:4px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:#fff;" placeholder="you@example.com" />
+          </label>
+          <label style="display:block; margin-bottom:12px; font-size:13px; color:var(--muted);">
+            Password
+            <input type="password" id="signup-password" required minlength="6" style="width:100%; padding:10px; margin-top:4px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:#fff;" placeholder="At least 6 characters" />
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:16px; font-size:12px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="signup-terms" required checked />
+            I confirm I am 18+ and accept private terms
+          </label>
+          <button type="submit" class="btn btn-primary full" style="padding:12px; font-weight:800;">Create Free Account (Instant VIP)</button>
+        </form>
+
+        <div style="margin-top:16px; pt-3; border-top: 1px solid rgba(255,255,255,0.08); text-align:center;">
+          <button type="button" id="btn-auth-guest" class="btn btn-ghost btn-sm" style="color:#00f2fe; font-size:12px;">
+            ⚡ Instant 1-Click Anonymous Guest Access
+          </button>
+        </div>
+        <p id="auth-feedback" class="hidden" style="margin-top:12px; font-size:12.5px; text-align:center;"></p>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HIGH-RES PHOTO LIGHTBOX MODAL              -->
+    <!-- ========================================== -->
+    <div id="modal-photo-lightbox" class="hidden" style="position:fixed; inset:0; z-index:999999; background:rgba(0,0,0,0.92); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:20px;" onclick="this.classList.add('hidden')">
+      <div style="position:relative; max-width:90vw; max-height:90vh;" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" style="max-width:100%; max-height:85vh; border-radius:12px; box-shadow:0 12px 48px rgba(0,0,0,0.9); border:1px solid rgba(255,45,111,0.4);" />
+        <div style="position:absolute; top:-40px; right:0; display:flex; gap:10px;">
+          <a id="lightbox-download" href="#" download="nsfw_photo.png" class="btn btn-secondary btn-sm" style="background:rgba(0,0,0,0.6);">⬇ Download</a>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('modal-photo-lightbox').classList.add('hidden')" style="color:#fff; font-size:18px;">✕</button>
         </div>
       </div>
     </div>
