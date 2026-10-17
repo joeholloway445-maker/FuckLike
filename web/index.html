@@ -25,19 +25,16 @@
     </div>
 
     <div id="main" class="hidden">
-      <nav class="nav">
+            <nav class="nav">
         <a class="logo" href="#" data-view="home">Fuck<span>Like</span></a>
         <div class="nav-links">
-          <button data-view="gallery" class="nav-btn">Companions</button>
-          <button data-view="matrix" class="nav-btn nav-btn-matrix">Persona Matrix <span class="matrix-badge-count">4,096</span></button>
-          <button data-view="create" class="nav-btn">Create</button>
-          <button data-view="chat" class="nav-btn">Chat</button>
-          <button data-view="rooms" class="nav-btn">Rooms</button>
-          <button data-view="swap" class="nav-btn nav-btn-swap">Uploads & Face Swap</button>
-          <button data-view="store" class="nav-btn">Store</button>
-          <button data-view="settings" class="nav-btn">Settings</button>
-          <a href="http://127.0.0.1:8081" target="_blank" class="nav-btn nav-btn-creator" style="background:rgba(255,45,111,0.15);border:1px solid rgba(255,45,111,0.4);color:var(--pink);font-weight:700;">👑 Creators (FuckLike.Me) ↗</a>
-          <button type="button" id="btn-nav-auth" class="nav-btn nav-btn-auth" style="background: linear-gradient(135deg, rgba(255,45,111,0.25), rgba(168,85,247,0.25)); border: 1px solid rgba(255,45,111,0.5); color: #fff; font-weight:700; margin-left: 6px;">👤 <span id="nav-auth-label">Sign In / Register</span></button>
+          <button data-view="gallery" class="nav-btn">✨ Companions</button>
+          <button data-view="create" class="nav-btn">🎨 Create</button>
+          <button data-view="chat" class="nav-btn">💬 Chat</button>
+          <button data-view="swap" class="nav-btn nav-btn-swap">📸 Studio & Swap</button>
+          <button data-view="matrix" class="nav-btn nav-btn-matrix">4,096 Matrix</button>
+          <button data-view="settings" class="nav-btn">⚙️ Settings</button>
+          <button type="button" id="btn-nav-auth" class="nav-btn nav-btn-auth" style="background: linear-gradient(135deg, rgba(255,45,111,0.25), rgba(168,85,247,0.25)); border: 1px solid rgba(255,45,111,0.5); color: #fff; font-weight:700; margin-left: 6px;">👤 <span id="nav-auth-label">Sign In / VIP</span></button>
         </div>
       </nav>
 
@@ -45,15 +42,12 @@
         <div class="hero">
           <h1>Create your perfect<br><em>AI companion</em></h1>
           <p class="sub">Shape her look, personality, and desire. Chat with images, voice, and real chemistry — 24/7.</p>
-                    <div class="cta-row">
-            <button class="btn btn-primary" data-view="create">Make your companion</button>
-            <a href="http://127.0.0.1:8081" target="_blank" class="btn" style="background: linear-gradient(135deg, rgba(255,45,111,0.25), rgba(0,242,254,0.15)); border: 1px solid rgba(255,45,111,0.4); color:#fff; font-weight:800;">👑 Creator Twin Studio (FuckLike.Me) ↗</a>
-            <button class="btn btn-swap-cta" data-view="swap" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#05070f; font-weight:800;">📸 Uploads & Face Swap</button>
-            <button class="btn btn-reverse-cta" data-view="swap" data-subtab="reverse-engineer" style="background: linear-gradient(135deg, #a855f7, #ec4899); color:#fff; font-weight:700;">🔬 Reverse Engineer Image</button>
-            <button class="btn btn-matrix-cta" data-view="matrix">Explore 64×64 Matrix</button>
-            <button class="btn btn-secondary" data-view="rooms">Open a room</button>
+                              <div class="cta-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+            <button class="btn btn-primary" data-view="create" style="padding: 12px 28px; font-size: 1.05rem; font-weight: 800; border-radius: 28px;">✨ Make Your Companion</button>
+            <button class="btn btn-secondary" data-view="gallery" style="padding: 12px 24px; font-size: 1rem; border-radius: 28px;">🔥 Browse 4,000+ Companions</button>
+            <button class="btn btn-swap-cta" data-view="swap" style="background: linear-gradient(135deg, #00f2fe, #4facfe); color:#05070f; font-weight:800; padding: 12px 24px; border-radius: 28px; border:none;">📸 Studio &amp; Swap</button>
           </div>
-          <p class="trust">18+ • Private • 100% Local Hardware Neural Accelerator • Interactive 3D Spatial Rooms • Instant Looping Videos</p>
+          <p class="trust" style="font-size: 0.9rem; color: var(--muted); letter-spacing: 0.5px;">18+ • 100% Private &amp; Encrypted • Real-time Voice • Ultra-HD Living Motion</p>
           
           <div class="home-feature-grid">
             <div class="feature-card" data-view="swap" data-subtab="swap-studio">
@@ -129,97 +123,119 @@
       </section>
 
 <section id="view-create" class="view hidden">
-        <div class="create-wrap">
-          <h2>Make your companion</h2>
-          <form id="create-form">
-            <label>Name
-              <input type="text" id="c-name" placeholder="Her name" required maxlength="24" />
-            </label>
-            <label>Style
-              <select id="c-style">
-                <option value="realistic">Realistic</option>
-                <option value="anime">Anime</option>
-              </select>
-            </label>
-            <label>Personality
-              <select id="c-personality">
-                <option value="playful">Playful</option>
-                <option value="romantic">Romantic</option>
-                <option value="bratty">Bratty</option>
-                <option value="dominant">Dominant</option>
-                <option value="soft">Soft & caring</option>
-                <option value="mysterious">Mysterious</option>
-              </select>
-            </label>
-            <label>Age appearance
-              <select id="c-age">
-                <option value="20">20</option>
-                <option value="22">22</option>
-                <option value="24" selected>24</option>
-                <option value="26">26</option>
-                <option value="28">28</option>
-                <option value="30">30</option>
-              </select>
-            </label>
-            <label>Voice
-              <select id="c-voice">
-                <option value="soft">Soft</option>
-                <option value="warm">Warm</option>
-                <option value="confident">Confident</option>
-                <option value="breathy">Breathy</option>
-              </select>
-            </label>
-            <label>Backstory <span class="optional">(optional)</span>
-              <textarea id="c-backstory" rows="3" placeholder="Who is she? What does she want?"></textarea>
-            </label>
-            <label class="check">
-              <input type="checkbox" id="c-adult" />
-              Enable adult / intimate content for this companion
-            </label>
-            <button type="submit" class="btn btn-primary full">Create companion</button>
-          </form>
-          <div class="import-card" style="border: 1px solid rgba(255, 45, 111, 0.4); background: rgba(15, 23, 42, 0.7); padding: 1.4rem; border-radius: 14px; margin-top: 2rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-              <h3 style="margin:0; font-size: 1.15rem; color: #fff; display:flex; align-items:center; gap: 8px;">
-                📥 Import Companion Card
-              </h3>
-              <span style="font-size: 0.75rem; background: rgba(255, 45, 111, 0.2); color: var(--pink); border: 1px solid rgba(255, 45, 111, 0.4); padding: 3px 10px; border-radius: 12px; font-weight:800;">Instant or Customize</span>
-            </div>
-            <p class="muted" style="font-size: 0.88rem; margin-bottom: 1rem;">
-              Drop a companion card JSON file or paste card code. You can start chatting immediately with 1-click, or prefill the form above to customize her.
-            </p>
-            
-            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-              <label class="btn btn-secondary btn-sm" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;">
-                📁 Choose Card File (.json)
-                <input type="file" id="c-import-file" accept="application/json,.json" style="display: none;" />
-              </label>
-              <button type="button" id="c-import-sample" class="btn btn-ghost btn-sm" style="font-size: 0.8rem;">
-                📋 Load Sample Companion
-              </button>
-            </div>
-
-            <textarea id="c-import-text" rows="3" placeholder='Paste companion card JSON here, e.g. {"name":"Ana","style":"realistic","personality":"flirty","backstory":"..."}' style="width: 100%; border-radius: 8px; font-family: monospace; font-size: 0.82rem; padding: 0.75rem; background: rgba(0,0,0,0.4); border: 1px solid var(--line); color:#fff;"></textarea>
-
-            <!-- Card Live Preview Container -->
-            <div id="c-import-preview" class="hidden" style="margin: 0.75rem 0; padding: 0.85rem; background: rgba(255, 45, 111, 0.08); border: 1px solid rgba(255, 45, 111, 0.3); border-radius: 10px; display: flex; align-items: center; gap: 14px;">
-              <img id="c-preview-img" src="" style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink);" onerror="this.style.display='none'" />
-              <div style="flex: 1;">
-                <div id="c-preview-name" style="font-weight: 800; color: #fff; font-size: 1rem;"></div>
-                <div id="c-preview-details" style="font-size: 0.82rem; color: var(--muted);"></div>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap;">
-              <button type="button" id="c-import-chat-btn" class="btn btn-primary" style="flex: 1; min-width: 180px; padding: 10px 16px; font-weight:800;">
-                ✨ Instant Import &amp; Chat Now
-              </button>
-              <button type="button" id="c-import-btn" class="btn btn-secondary" style="flex: 1; min-width: 180px; padding: 10px 16px;">
-                📝 Prefill Form to Customize
-              </button>
-            </div>
-            <p id="c-import-error" class="import-error hidden" style="color: #ef4444; margin-top: 0.5rem; font-size: 0.85rem; font-weight:600;"></p>
+        <div class="create-wrap" style="max-width: 680px; margin: 0 auto;">
+          <div style="text-align: center; margin-bottom: 2rem;">
+            <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; background: linear-gradient(135deg, #fff, var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Make Your Companion</h2>
+            <p style="color: var(--muted); font-size: 0.95rem;">Design her personality from scratch, or drop a companion card to start chatting in 1 click.</p>
           </div>
+
+          <!-- Create Mode Switcher Tabs -->
+          <div style="display: flex; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 2rem;">
+            <button type="button" id="tab-btn-scratch" class="btn" style="flex: 1; padding: 10px; border-radius: 8px; font-weight: 700; background: var(--pink); color: #fff; border: none; cursor: pointer;">
+              🎨 Design from Scratch
+            </button>
+            <button type="button" id="tab-btn-card" class="btn btn-ghost" style="flex: 1; padding: 10px; border-radius: 8px; font-weight: 700; color: var(--muted); border: none; cursor: pointer;">
+              📥 1-Click Card Import
+            </button>
+          </div>
+
+          <!-- TAB 1: Design from Scratch -->
+          <div id="create-scratch-panel">
+            <form id="create-form">
+              <label>Name
+                <input type="text" id="c-name" placeholder="Give her a name (e.g. Mia, Elena, Chloe)" required maxlength="24" />
+              </label>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <label>Style
+                  <select id="c-style">
+                    <option value="realistic">Photorealistic</option>
+                    <option value="anime">Anime / Fantasy</option>
+                  </select>
+                </label>
+                <label>Age
+                  <select id="c-age">
+                    <option value="20">20</option>
+                    <option value="22">22</option>
+                    <option value="24" selected>24</option>
+                    <option value="26">26</option>
+                    <option value="28">28</option>
+                  </select>
+                </label>
+              </div>
+
+              <label>Personality &amp; Vibe
+                <select id="c-personality">
+                  <option value="playful" selected>Playful &amp; Flirty (Teasing, fun, passionate)</option>
+                  <option value="romantic">Romantic &amp; Loving (Sweet, devoted, intimate)</option>
+                  <option value="bratty">Bratty &amp; Sassy (Feisty, challenging, playful)</option>
+                  <option value="dominant">Confident &amp; Dominant (Direct, seductive, in charge)</option>
+                  <option value="soft">Soft &amp; Caring (Gentle, empathetic, soothing)</option>
+                  <option value="mysterious">Dark &amp; Mysterious (Goth, sultry, intriguing)</option>
+                </select>
+              </label>
+
+              <label>Voice Accent &amp; Tone
+                <select id="c-voice">
+                  <option value="warm" selected>Warm &amp; Natural Female (Pitch 0.93)</option>
+                  <option value="breathy">Breathy &amp; Sensual</option>
+                  <option value="confident">Confident &amp; Direct</option>
+                  <option value="soft">Soft &amp; Sweet</option>
+                </select>
+              </label>
+
+              <label>Backstory / Desires <span class="optional">(optional)</span>
+                <textarea id="c-backstory" rows="2" placeholder="What does she love? How do you two know each other?"></textarea>
+              </label>
+
+              <label class="check" style="margin-top: 0.5rem; margin-bottom: 1.5rem;">
+                <input type="checkbox" id="c-adult" checked />
+                <span>Enable adult &amp; intimate private chat (18+)</span>
+              </label>
+
+              <button type="submit" class="btn btn-primary full" style="padding: 14px; font-size: 1.1rem; font-weight: 800; border-radius: 12px; box-shadow: 0 0 20px rgba(255,45,111,0.4);">
+                ✨ Bring Her to Life &amp; Start Chatting →
+              </button>
+            </form>
+          </div>
+
+          <!-- TAB 2: 1-Click Card Import -->
+          <div id="create-card-panel" class="hidden">
+            <div class="import-card" style="border: 2px dashed rgba(255, 45, 111, 0.4); background: rgba(15, 23, 42, 0.7); padding: 2rem; border-radius: 16px; text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 0.5rem;">📥</div>
+              <h3 style="font-size: 1.3rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">Instant 1-Click Card Import</h3>
+              <p style="color: var(--muted); font-size: 0.9rem; max-width: 440px; margin: 0 auto 1.5rem;">
+                Drop any companion card JSON file or paste card code. She comes to life instantly with zero waiting.
+              </p>
+
+              <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 1.25rem; flex-wrap: wrap;">
+                <label class="btn btn-primary" style="cursor: pointer; padding: 10px 20px; font-weight: 700;">
+                  📁 Select Card JSON File
+                  <input type="file" id="c-import-file" accept="application/json,.json" style="display: none;" />
+                </label>
+                <button type="button" id="c-import-sample" class="btn btn-secondary" style="padding: 10px 18px;">
+                  📋 Load Sample Card
+                </button>
+              </div>
+
+              <textarea id="c-import-text" rows="3" placeholder='Or paste raw JSON here: {"name":"Ana","style":"realistic","personality":"flirty",...}' style="width: 100%; border-radius: 10px; font-family: monospace; font-size: 0.82rem; padding: 0.85rem; background: rgba(0,0,0,0.5); border: 1px solid var(--line); color:#fff; margin-bottom: 1rem;"></textarea>
+
+              <!-- Live Preview Container -->
+              <div id="c-import-preview" class="hidden" style="margin: 1rem 0; padding: 1rem; background: rgba(255, 45, 111, 0.1); border: 1px solid rgba(255, 45, 111, 0.4); border-radius: 12px; display: flex; align-items: center; gap: 16px; text-align: left;">
+                <img id="c-preview-img" src="" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink);" onerror="this.style.display='none'" />
+                <div style="flex: 1;">
+                  <div id="c-preview-name" style="font-weight: 800; color: #fff; font-size: 1.1rem;"></div>
+                  <div id="c-preview-details" style="font-size: 0.85rem; color: var(--muted);"></div>
+                </div>
+              </div>
+
+              <button type="button" id="c-import-chat-btn" class="btn btn-primary" style="width: 100%; padding: 14px; font-weight: 800; font-size: 1.05rem; border-radius: 12px; box-shadow: 0 0 20px rgba(255,45,111,0.35);">
+                ✨ Instant Import &amp; Chat Now →
+              </button>
+              <p id="c-import-error" class="import-error hidden" style="color: #ef4444; margin-top: 0.75rem; font-size: 0.85rem; font-weight:600;"></p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="view-chat" class="view hidden">

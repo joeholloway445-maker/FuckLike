@@ -1583,6 +1583,31 @@
         } catch (err) {}
       });
     }
+
+    // Mode tabs: Scratch vs 1-Click Card Import
+    var tabScratch = $("#tab-btn-scratch");
+    var tabCard = $("#tab-btn-card");
+    var panelScratch = $("#create-scratch-panel");
+    var panelCard = $("#create-card-panel");
+
+    if (tabScratch && tabCard && panelScratch && panelCard) {
+      tabScratch.onclick = function () {
+        panelScratch.classList.remove("hidden");
+        panelCard.classList.add("hidden");
+        tabScratch.style.background = "var(--pink)";
+        tabScratch.style.color = "#fff";
+        tabCard.style.background = "transparent";
+        tabCard.style.color = "var(--muted)";
+      };
+      tabCard.onclick = function () {
+        panelScratch.classList.add("hidden");
+        panelCard.classList.remove("hidden");
+        tabCard.style.background = "var(--pink)";
+        tabCard.style.color = "#fff";
+        tabScratch.style.background = "transparent";
+        tabScratch.style.color = "var(--muted)";
+      };
+    }
   }
 
   var INTENSITY_DESC = {
