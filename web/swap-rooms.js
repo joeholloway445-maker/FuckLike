@@ -586,13 +586,21 @@
   var currentReverseImageSrc = null;
 
   window.__flSwitchSwapTab = function (tabId) {
-    var tabs = ["swap-studio", "reverse-engineer"];
+    var tabs = ["swap-studio", "reverse-engineer", "avatar-3d"];
+    var btnMap = {
+      "swap-studio": "btn-tab-swap",
+      "reverse-engineer": "btn-tab-reverse",
+      "avatar-3d": "btn-tab-avatar3d"
+    };
     tabs.forEach(function (t) {
       var pane = $("#subtab-" + t);
-      var btn = $("#btn-tab-" + (t === "swap-studio" ? "swap" : "reverse"));
+      var btn = $("#" + btnMap[t]);
       if (pane) pane.classList.toggle("hidden", t !== tabId);
       if (btn) btn.classList.toggle("active", t === tabId);
     });
+    if (tabId === "avatar-3d" && window.__flRefresh3DAvatarStudio) {
+      window.__flRefresh3DAvatarStudio();
+    }
   };
 
   function checkSwap() {

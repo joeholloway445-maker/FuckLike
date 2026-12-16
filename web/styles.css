@@ -765,3 +765,76 @@ a { color: inherit; text-decoration: none; }
     grid-template-columns: 1fr;
   }
 }
+
+/* 3D Avatar & Self-Scan Studio */
+.avatar3d-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.avatar3d-viewer-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 45, 111, 0.35);
+  background: radial-gradient(circle at center, #141827 0%, #06080f 100%);
+  height: 390px;
+}
+.avatar3d-viewer-wrap model-viewer {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.avatar3d-empty-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.25rem;
+  pointer-events: none;
+}
+.avatar3d-gallery-wrap {
+  margin-top: 1rem;
+}
+.avatar3d-gallery-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.55rem;
+  max-height: 150px;
+  overflow-y: auto;
+}
+.avatar3d-item-btn {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--line);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.avatar3d-item-btn:hover {
+  border-color: var(--pink);
+}
+.avatar3d-item-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.avatar3d-item-meta {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .avatar3d-grid {
+    grid-template-columns: 1fr;
+  }
+}

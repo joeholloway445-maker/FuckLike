@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="swap-rooms.css" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 </head>
 <body>
   <div id="app">
@@ -426,6 +427,9 @@
             <button type="button" class="swap-tab-btn" id="btn-tab-reverse" onclick="window.__flSwitchSwapTab('reverse-engineer')">
               <span class="tab-icon">🔬</span> Reverse Engineer & Clone Image
             </button>
+            <button type="button" class="swap-tab-btn" id="btn-tab-avatar3d" onclick="window.__flSwitchSwapTab('avatar-3d')">
+              <span class="tab-icon">🧊</span> 3D Avatar &amp; Self-Scan
+            </button>
           </div>
 
           <!-- TAB 1: FACE SWAP STUDIO -->
@@ -626,6 +630,80 @@
               </div>
             </div>
           </div>
+
+          <!-- TAB 3: 3D AVATAR & SELF-SCAN STUDIO -->
+          <div id="subtab-avatar-3d" class="subtab-pane hidden">
+            <div class="avatar3d-grid">
+              <div class="swap-panel avatar3d-viewport-panel">
+                <div class="panel-header">
+                  <h3>3D Avatar Viewport (RealityScan / Polycam / GLB)</h3>
+                  <span class="panel-badge" id="avatar3d-format-badge">GLB / VRM / USDZ</span>
+                </div>
+                <div class="avatar3d-viewer-wrap">
+                  <model-viewer
+                    id="fl-3d-viewer"
+                    alt="3D Persona Avatar Preview"
+                    camera-controls
+                    auto-rotate
+                    ar
+                    ar-modes="webxr scene-viewer quick-look"
+                    shadow-intensity="1"
+                    exposure="1.05"
+                  ></model-viewer>
+                  <div id="avatar3d-empty-overlay" class="avatar3d-empty-overlay">
+                    <span style="font-size: 2.5rem;">🧊</span>
+                    <p style="margin: 0.4rem 0 0; font-weight: 700;">Drop or select a .glb, .gltf, .vrm, or .usdz 3D scan</p>
+                    <p class="muted" style="font-size: 0.82rem; margin: 0.25rem 0 0;">Exported from RealityScan, Polycam, MetaHuman, or Avaturn</p>
+                  </div>
+                </div>
+                <div class="avatar3d-gallery-wrap">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                    <span style="font-size:0.82rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Uploaded 3D Avatars &amp; Scans</span>
+                    <button type="button" id="btn-refresh-3d-list" class="btn btn-ghost btn-sm">⟳ Refresh</button>
+                  </div>
+                  <div id="avatar3d-gallery-list" class="avatar3d-gallery-list"></div>
+                </div>
+              </div>
+
+              <form id="form-upload-3d" class="swap-panel avatar3d-form-panel">
+                <div class="panel-header">
+                  <h3>Upload &amp; Attach 3D Persona</h3>
+                  <span class="panel-badge">18+ Age-Gated</span>
+                </div>
+                <label class="st-field-label">3D Mesh File (.glb, .gltf, .vrm, .usdz) *
+                  <input type="file" id="avatar3d-file" accept=".glb,.gltf,.vrm,.usdz" class="st-input" />
+                </label>
+                <label class="st-field-label">Avatar / Persona Name *
+                  <input type="text" id="avatar3d-name" class="st-input" placeholder="e.g. Custom Self-Scan or Vespera 3D" required />
+                </label>
+                <label class="st-field-label">Attach to Companion (optional)
+                  <select id="avatar3d-companion" class="st-input"></select>
+                </label>
+                <label class="st-field-label">Capture / Authoring Tool
+                  <select id="avatar3d-source-app" class="st-input">
+                    <option value="RealityScan">RealityScan (3D Scan)</option>
+                    <option value="Polycam">Polycam (3D Scan)</option>
+                    <option value="MetaHuman / GLB">MetaHuman / Custom GLB</option>
+                    <option value="VRM">VRM Avatar</option>
+                  </select>
+                </label>
+                <label class="st-field-label">Notes / Style
+                  <textarea id="avatar3d-notes" class="st-input" rows="2" placeholder="Outfit, pose, or lighting notes for abliterated chat & age-gated UE5 rooms..."></textarea>
+                </label>
+                <label class="check" style="margin: 0.65rem 0 1rem; font-size: 0.82rem; color: #e2e8f0; display:flex; gap:8px; align-items:flex-start;">
+                  <input type="checkbox" id="avatar3d-consent" required style="margin-top:3px;" />
+                  <span>I confirm I am 18+ and own / have full consent to upload this likeness for private use in FuckLike, Persona Matrix, and age-gated UE5 areas.</span>
+                </label>
+                <button type="submit" id="btn-upload-3d" class="btn btn-primary full" style="padding: 12px; font-weight: 800;">
+                  🚀 Upload &amp; Attach 3D Avatar
+                </button>
+                <button type="button" id="btn-3d-to-sillytavern" class="btn btn-secondary full" style="margin-top: 0.6rem;">
+                  📖 Launch Story in SillyTavern ↗
+                </button>
+                <div id="avatar3d-status" class="st-sync-status hidden"></div>
+              </form>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -771,6 +849,7 @@
   <script src="app.js"></script>
   <script src="swap-rooms.js"></script>
   <script src="sillytavern-bridge.js"></script>
+  <script src="avatar-3d-studio.js"></script>
 
     <!-- FLOATING VIDEO LIGHTBOX POP-UP MODAL -->
     <div id="fl-video-modal" class="fl-modal-overlay hidden" onclick="if(event.target === this) window.__flCloseVideoModal()">
