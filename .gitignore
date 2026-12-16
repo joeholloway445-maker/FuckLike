@@ -5,3 +5,10 @@ local-swap/.venv/
 swaps/
 *.onnx
 *.engine
+
+# Secret & Environment Protection
+.env
+.env.*
+!**/.env.example
+**/.env
+**/.env.local

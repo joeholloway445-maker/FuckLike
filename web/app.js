@@ -437,6 +437,7 @@
           if (v === "chat") renderChatList();
           if (v === "settings") renderSettings();
           if (v === "store") renderStore();
+          if (v === "stories" && window.__flInitStoriesView) window.__flInitStoriesView();
           if (v === "rooms" && window.renderRooms) window.renderRooms();
         }
       });
@@ -693,8 +694,13 @@
     }
     $("#btn-mic").disabled = !hasSTT;
     $("#btn-export-companion").disabled = false;
+    var btnSt = $("#btn-sillytavern-story");
+    if (btnSt) btnSt.disabled = false;
     $("#btn-favorite").disabled = false;
     updateFavoriteButton(c);
+    try {
+      window.dispatchEvent(new CustomEvent("fl:companion-active", { detail: c }));
+    } catch (err) {}
   }
 
   function escapeHtml(s) {
@@ -1706,6 +1712,8 @@
       $("#btn-call").disabled = true;
       $("#btn-mic").disabled = true;
       $("#btn-export-companion").disabled = true;
+      var btnStClear = $("#btn-sillytavern-story");
+      if (btnStClear) btnStClear.disabled = true;
       $("#btn-favorite").disabled = true;
       updateFavoriteButton(null);
     };
@@ -1995,6 +2003,16 @@
     initAuthSystem();
     initNsfwPhotoGenerator();
   initSettings();
+  window.__flBridge = {
+    getState: function () { return state; },
+    saveState: save,
+    openChat: openChat,
+    renderChatList: renderChatList,
+    showView: showView,
+    apiBase: apiBase,
+    uid: uid,
+    useArchetypeAssets: useArchetypeAssets
+  };
   if (state.ageOk) showView("home");
 })();
 

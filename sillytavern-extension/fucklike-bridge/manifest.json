@@ -1,0 +1,11 @@
+{
+    "display_name": "FuckLike Story Bridge",
+    "loading_order": 20,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Periliminal / FuckLike",
+    "version": "1.0.0",
+    "homePage": "http://127.0.0.1:8080/"
+}

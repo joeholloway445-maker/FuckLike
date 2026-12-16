@@ -33,6 +33,7 @@
           <button data-view="chat" class="nav-btn">💬 Chat</button>
           <button data-view="swap" class="nav-btn nav-btn-swap">📸 Studio & Swap</button>
           <button data-view="matrix" class="nav-btn nav-btn-matrix">4,096 Matrix</button>
+          <button data-view="stories" class="nav-btn nav-btn-stories">📖 Stories</button>
           <button data-view="settings" class="nav-btn">⚙️ Settings</button>
           <button type="button" id="btn-nav-auth" class="nav-btn nav-btn-auth" style="background: linear-gradient(135deg, rgba(255,45,111,0.25), rgba(168,85,247,0.25)); border: 1px solid rgba(255,45,111,0.5); color: #fff; font-weight:700; margin-left: 6px;">👤 <span id="nav-auth-label">Sign In / VIP</span></button>
         </div>
@@ -122,6 +123,75 @@
         </div>
       </section>
 
+      <section id="view-stories" class="view hidden">
+        <div class="stories-studio">
+          <div class="matrix-header-bar">
+            <div class="matrix-title-wrap">
+              <h2>
+                <span>SillyTavern Story Studio</span>
+                <span id="st-conn-badge" class="badge-conn-offline">○ Checking SillyTavern (8000)…</span>
+              </h2>
+              <p class="muted">
+                Pick any persona (custom or from the 4,096 Matrix), tweak her wardrobe, setting, backstory, and opening scene, then launch straight into long-form stories in SillyTavern.
+              </p>
+            </div>
+            <div class="matrix-actions-wrap">
+              <button type="button" id="btn-st-check" class="btn btn-ghost" title="Refresh SillyTavern Connection">⟳ Refresh</button>
+              <a href="http://127.0.0.1:8000/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size:0.85rem;padding:0.6rem 1.1rem;">
+                Open SillyTavern ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="stories-grid">
+            <aside class="st-preview-card">
+              <label class="st-field-label">Active Persona
+                <select id="st-companion-select" class="st-input"></select>
+              </label>
+              <div id="st-preview-avatar" class="st-preview-avatar"></div>
+              <div id="st-preview-meta" class="st-preview-meta"></div>
+              <button type="button" class="btn btn-secondary full" data-view="matrix" style="margin-top: 0.75rem;">
+                ✨ Pick from 4,096 Matrix
+              </button>
+            </aside>
+
+            <form id="st-story-form" class="st-form-card">
+              <div class="st-form-row">
+                <label class="st-field-label">Persona Name
+                  <input type="text" id="st-name" class="st-input" placeholder="e.g. Vespera" required />
+                </label>
+                <label class="st-field-label">Personality / Archetype
+                  <input type="text" id="st-personality" class="st-input" placeholder="e.g. Brat, Siren, Sweetheart" />
+                </label>
+              </div>
+              <div class="st-form-row">
+                <label class="st-field-label">Wardrobe
+                  <input type="text" id="st-wardrobe" class="st-input" placeholder="e.g. fitted matte black leather crop jacket" />
+                </label>
+                <label class="st-field-label">Story Setting / Scenario
+                  <input type="text" id="st-setting" class="st-input" placeholder="e.g. rain-slicked neon metropolis rooftop at night" />
+                </label>
+              </div>
+              <label class="st-field-label">Backstory &amp; Character Notes
+                <textarea id="st-backstory" class="st-input" rows="3" placeholder="Relationship history, quirks, kinks, or world lore..."></textarea>
+              </label>
+              <label class="st-field-label">Opening Story Message (First Message)
+                <textarea id="st-greeting" class="st-input" rows="3" placeholder="How she opens the story when SillyTavern loads..."></textarea>
+              </label>
+              <label class="st-field-label">Director / System Style Prompt <span class="optional">(optional)</span>
+                <textarea id="st-story-prompt" class="st-input" rows="2" placeholder="Optional narration rules, pacing, or tone instructions for SillyTavern..."></textarea>
+              </label>
+
+              <div class="st-actions">
+                <button type="button" id="btn-st-save" class="btn btn-secondary">💾 Save to FuckLike</button>
+                <button type="submit" id="btn-st-launch" class="btn btn-primary">📖 Sync &amp; Launch Story in SillyTavern ↗</button>
+              </div>
+              <div id="st-sync-status" class="st-sync-status hidden"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
 <section id="view-create" class="view hidden">
         <div class="create-wrap" style="max-width: 680px; margin: 0 auto;">
           <div style="text-align: center; margin-bottom: 2rem;">
@@ -196,6 +266,9 @@
               <button type="submit" class="btn btn-primary full" style="padding: 14px; font-size: 1.1rem; font-weight: 800; border-radius: 12px; box-shadow: 0 0 20px rgba(255,45,111,0.4);">
                 ✨ Bring Her to Life &amp; Start Chatting →
               </button>
+              <button type="button" id="btn-create-sillytavern" class="btn btn-secondary full" style="margin-top: 0.65rem; padding: 12px; font-weight: 700; border-radius: 12px;">
+                📖 Create &amp; Launch Story in SillyTavern ↗
+              </button>
             </form>
           </div>
 
@@ -252,6 +325,7 @@
                 <button type="button" id="btn-favorite" class="btn btn-ghost btn-favorite" disabled title="Favorite">&#9734;</button>
                 <button type="button" id="btn-video-loop" class="btn btn-ghost" disabled title="Generate / Play Video Loop">&#127916;</button>
                 <button type="button" id="btn-export-companion" class="btn btn-ghost btn-export-companion" disabled title="Export companion card">&#8681;</button>
+                <button type="button" id="btn-sillytavern-story" class="btn btn-ghost" disabled title="Launch Story in SillyTavern">&#128214; Story</button>
                 <button type="button" id="btn-call" class="btn btn-ghost btn-call" disabled title="Voice call">&#128222;</button>
               </div>
             </div>
@@ -696,6 +770,7 @@
   </div>
   <script src="app.js"></script>
   <script src="swap-rooms.js"></script>
+  <script src="sillytavern-bridge.js"></script>
 
     <!-- FLOATING VIDEO LIGHTBOX POP-UP MODAL -->
     <div id="fl-video-modal" class="fl-modal-overlay hidden" onclick="if(event.target === this) window.__flCloseVideoModal()">

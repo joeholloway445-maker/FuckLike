@@ -1,0 +1,23 @@
+#fl-return-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    margin-right: 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 45, 111, 0.55);
+    background: linear-gradient(135deg, rgba(255, 45, 111, 0.22), rgba(168, 85, 247, 0.22));
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#fl-return-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px rgba(255, 45, 111, 0.45);
+    color: #ffffff;
+}
